@@ -26,7 +26,7 @@ internal static class CinevilleHosting
         {
             options.ServerInfo = new Implementation { Name = "cineville", Version = "1.0.0" };
             options.ServerInstructions = """
-                Public cinema programme and personal CineCompass movie lists. Use Europe/Amsterdam dates.
+                Public cinema programme, personal CineCompass movie lists, and screening reminders. Use Europe/Amsterdam dates.
                 search_screenings defaults to English audio or English subtitles. Set languageMatch to "and" to require both active filters.
                 Use the language and subtitles arguments to honour the user's preferences. Pass a language code to change a filter or "any" to clear it. A single active filter must match in either mode.
                 Prefer screening audio evidence. If audioSource is film, say the audio is inferred. An unlisted subtitle status means availability is unknown.
@@ -34,6 +34,8 @@ internal static class CinevilleHosting
                 If a search is empty, explain details.emptyReason and offer relevant relaxationOptions for the user to choose.
                 Use find_films for title lookup. Disambiguate candidates with the user when needed, then pass the selected ID to get_film_showtimes.
                 Use list_watched_movies and list_watchlist for the signed-in account. Use mark_movie_watched and add_to_watchlist with a verified Cineville film ID when the user requests a change.
+                Use list_movie_lists to identify built-in and custom lists and add_movie_to_lists to save one film to one or more lists.
+                Use get_screening_reminders to inspect the account's rules and set_screening_reminder to configure a film or list. Omit filters to use account defaults when enabling, and include filters to save a custom override.
                 Pass nextCursor back to the same tool with only the cursor and optionally limit. The snapshot expires after five minutes.
                 """;
         }).WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless)

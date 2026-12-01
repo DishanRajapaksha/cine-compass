@@ -84,7 +84,7 @@ internal static class MovieListSettings
     }
 
     private static JsonObject NewList(string id, string name) => new() { ["id"] = id, ["name"] = name, ["films"] = new JsonArray() };
-    private static JsonObject? Find(JsonArray lists, string id) => lists.OfType<JsonObject>().FirstOrDefault(list => Text(list["id"]) == id);
+    internal static JsonObject? Find(JsonArray lists, string id) => lists.OfType<JsonObject>().FirstOrDefault(list => Text(list["id"]) == id);
 
     private static JsonArray LegacyFilms(JsonNode? value) => UniqueFilms((Array(value) ?? []).OfType<JsonObject>()
         .Where(film => Text(film["id"]) is not null && Text(film["title"]) is not null)

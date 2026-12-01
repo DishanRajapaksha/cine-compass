@@ -1,57 +1,56 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol;
 
 namespace CineCompass.Api.Cineville;
 
 internal static class AccountMovieLists
 {
-    public static AccountMovie[] Read(string? json, string id)
+    public static MovieListSummary[] Summaries(string? json) =>
+        MovieListSettings.Read(MovieListSettings.Parse(json)).OfType<JsonObject>().Select(list =>
+        {
+            var id = MovieListSettings.Text(list["id"])!;
+            return new MovieListSummary(id, MovieListSettings.Text(list["name"])!, HidesWatched(list, id));
+        }).ToArray();
+
+    public static AccountMovie[] Read(string? json, string? id)
     {
         var lists = MovieListSettings.Read(MovieListSettings.Parse(json));
-        var movies = MovieListSettings.Films(lists, id).Select(Movie).ToArray();
-        if (id != MovieListSettings.WatchlistId) return movies;
+        var list = RequireList(lists, id);
+        var movies = list["films"]!.AsArray().Select(Movie).ToArray();
+        if (!HidesWatched(list, id!)) return movies;
 
         var watched = MovieListSettings.Films(lists, MovieListSettings.WatchedId).Select(Movie);
         return new WatchedMovieMatcher(watched).Visible(movies);
     }
 
-    public static async Task<MovieListChange> Add(AppDbContext db, string owner, string id, Film film, CancellationToken ct)
+    public static Task<MovieListsChange> Add(AppDbContext db, string owner, string[] ids, Film film, CancellationToken ct)
     {
         var movie = new AccountMovie(film.Id, film.Title, film.ReleaseYear > 0 ? film.ReleaseYear : null, film.PosterUrl);
-        for (var attempt = 0; attempt < 3; attempt++)
+        return McpAccountSettings.Update(db, owner, settings =>
         {
-            var row = await db.Settings.FindAsync([owner], ct);
-            var settings = MovieListSettings.Parse(row?.Json);
             var lists = MovieListSettings.Read(settings);
-            var films = MovieListSettings.Films(lists, id);
-            if (films.Select(Movie).Any(existing => WatchedMovieMatcher.Id(existing.Id) == WatchedMovieMatcher.Id(movie.Id)))
-                return new(movie, Changed: false);
-
-            films.Add(MovieNode(movie, film));
-            MovieListSettings.Save(settings, lists);
-            var updated = MovieListSettings.Serialize(settings);
-            if (updated.Length > UserSettings.MaxLength)
-                throw new McpException("This change would exceed the CineCompass account settings limit.");
-
-            var inserting = row is null;
-            if (inserting) { row = new() { UserId = owner }; db.Settings.Add(row); }
-            row!.Json = updated;
-            row.Revision++;
-            try
+            var targets = ids.Select(id => RequireList(lists, id)).ToArray();
+            var changes = targets.Select(list =>
             {
-                await db.SaveChangesAsync(ct);
-                return new(movie, Changed: true);
-            }
-            catch (DbUpdateException error) when (inserting || error is DbUpdateConcurrencyException)
-            {
-                // Reapply the addition to the latest settings after a concurrent web or MCP save.
-                db.Entry(row).State = EntityState.Detached;
-            }
-        }
-        throw new McpException("CineCompass settings could not be saved. Try again.");
+                var films = list["films"]!.AsArray();
+                var changed = !films.Select(Movie).Any(existing => WatchedMovieMatcher.Id(existing.Id) == WatchedMovieMatcher.Id(movie.Id));
+                if (changed) films.Add(MovieNode(movie, film));
+                return new MovieListMembership(MovieListSettings.Text(list["id"])!, MovieListSettings.Text(list["name"])!, changed);
+            }).ToArray();
+
+            var changed = changes.Any(change => change.Changed);
+            if (changed) MovieListSettings.Save(settings, lists);
+            return (new MovieListsChange(movie, changes), changed);
+        }, ct);
     }
+
+    internal static JsonObject RequireList(JsonArray lists, string? id) =>
+        (id is null ? null : MovieListSettings.Find(lists, id))
+        ?? throw new McpException("Use an existing list ID from list_movie_lists.");
+
+    internal static bool HidesWatched(JsonObject list, string id) =>
+        id == MovieListSettings.WatchlistId || list["hideWatched"]?.GetValue<bool>() == true;
 
     internal static AccountMovie Movie(JsonNode? entry) => new(entry!["id"]!.GetValue<string>(), entry["title"]!.GetValue<string>(),
         entry["year"] is JsonValue year && year.TryGetValue<int>(out var number) ? number : null,
@@ -72,3 +71,7 @@ internal static class AccountMovieLists
         return entry;
     }
 }
+
+internal sealed record MovieListSummary(string Id, string Name, bool HideWatched);
+internal sealed record MovieListMembership(string ListId, string Name, bool Changed);
+internal sealed record MovieListsChange(AccountMovie Film, MovieListMembership[] Lists);

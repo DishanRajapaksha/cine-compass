@@ -9,6 +9,19 @@ internal sealed record ReminderSettings(ReminderFilters Global, HashSet<string> 
 {
     public const string Key = "cinecompass_screening_reminders";
 
+    public static ReminderSettings Read(JsonObject settings) =>
+        Parse(MovieListSettings.Text(settings[Key])) ?? new(ReminderFilters.Default, [], [], [], []);
+
+    public string Serialize()
+    {
+        var settings = JsonSerializer.SerializeToNode(Global, JsonSerializerOptions.Web)!.AsObject();
+        settings["filmIds"] = JsonSerializer.SerializeToNode(FilmIds);
+        settings["listIds"] = JsonSerializer.SerializeToNode(ListIds);
+        settings["filmFilters"] = JsonSerializer.SerializeToNode(FilmFilters, JsonSerializerOptions.Web);
+        settings["listFilters"] = JsonSerializer.SerializeToNode(ListFilters, JsonSerializerOptions.Web);
+        return MovieListSettings.Serialize(settings);
+    }
+
     public static ReminderSettings? Parse(string? json)
     {
         if (json is null) return null;
@@ -60,7 +73,7 @@ internal sealed record ReminderSettings(ReminderFilters Global, HashSet<string> 
         {
             if (MovieListSettings.Text(list["id"]) is not { } id || !ListIds.Contains(id)) continue;
             var films = MovieListSettings.Films(lists, id).Select(AccountMovieLists.Movie).ToArray();
-            if (id == MovieListSettings.WatchlistId || list["hideWatched"]?.GetValue<bool>() == true)
+            if (AccountMovieLists.HidesWatched(list, id))
                 films = matcher.Visible(films);
             var filters = ListFilters.GetValueOrDefault(id, Global);
             foreach (var film in films) yield return (WatchedMovieMatcher.Id(film.Id), filters);

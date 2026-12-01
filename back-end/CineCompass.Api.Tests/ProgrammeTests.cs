@@ -89,14 +89,15 @@ public sealed partial class ProgrammeTests
         using var http = factory.CreateClient();
         using var list = await Rpc(http, "tools/list", new { });
         var tools = list.RootElement.GetProperty("result").GetProperty("tools").EnumerateArray().ToArray();
-        Assert.Equal(new[] { "add_to_watchlist", "find_films", "get_film_showtimes", "get_specials", "list_cinemas",
-            "list_watched_movies", "list_watchlist", "mark_movie_watched", "now_showing", "search_screenings", "upcoming_films" },
+        Assert.Equal(new[] { "add_movie_to_lists", "add_to_watchlist", "find_films", "get_film_showtimes", "get_screening_reminders",
+            "get_specials", "list_cinemas", "list_movie_lists", "list_movies_in_list", "list_watched_movies", "list_watchlist",
+            "mark_movie_watched", "now_showing", "search_screenings", "set_screening_reminder", "upcoming_films" },
             tools.Select(t => t.GetProperty("name").GetString()).Order(StringComparer.Ordinal));
         Assert.All(tools, tool =>
         {
             var name = tool.GetProperty("name").GetString();
             var annotations = tool.GetProperty("annotations");
-            var writes = name is "mark_movie_watched" or "add_to_watchlist";
+            var writes = name is "mark_movie_watched" or "add_to_watchlist" or "add_movie_to_lists" or "set_screening_reminder";
             Assert.Equal(!writes, annotations.GetProperty("readOnlyHint").GetBoolean());
             if (writes) Assert.True(annotations.GetProperty("idempotentHint").GetBoolean());
         });

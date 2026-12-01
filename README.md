@@ -111,16 +111,28 @@ Connect to `https://leyline.talesfrom.earth/cineville` and sign in with Heimdall
 `list_cinemas`, `search_screenings`, `find_films`, `get_film_showtimes`,
 `now_showing`, `upcoming_films` and `get_specials`.
 
-- **Personal movie lists.** `list_watched_movies` and `list_watchlist` show the
-  signed-in account's watched films and visible Movies watchlist. Use a Cineville
-  `filmId` from a programme tool with `mark_movie_watched` or `add_to_watchlist`.
-  Both return the film and whether the list changed. Repeating an addition is
-  safe. Sign in to the web app once with the same Heimdall account to create
-  the account link. Reload the web app to see MCP changes in an open tab.
+- **Personal movie lists.** Use `list_movie_lists` to discover built-in and custom
+  list IDs, and `list_movies_in_list` to see visible films in a list.
+  `add_movie_to_lists` takes one Cineville `filmId` and one or more `listIds`.
+  It saves all memberships together and reports which lists changed.
+  `list_watched_movies`, `list_watchlist`, `mark_movie_watched` and
+  `add_to_watchlist` also work with the built-in lists. Sign in to the web app
+  once with the same Heimdall account to create the account link. Reload the
+  web app to see MCP changes in an open tab.
+- **Screening reminders.** `get_screening_reminders` shows the account defaults,
+  active film and list IDs, and saved overrides. Call `set_screening_reminder`
+  with either a `filmId` or `listId`. With no `filters` it enables the reminder
+  using the account defaults and clears that target's override. Pass
+  `filters` with `lookAheadDays`, `city`, `spokenLanguage`, `subtitleLanguage`,
+  or `languageMatchMode` to save a custom override. Omitted fields inherit from
+  the current override or account defaults. Use `"any"` to clear a city or
+  language filter, and use `"any"` or `"all"` for audio/subtitle matching.
+  Set `enabled: false` to stop a reminder while keeping its saved override.
+  A list reminder follows its watched-film visibility and films added later.
 - **Gateway identity.** Personal tools require the Leyline adapter that forwards
   the verified Heimdall issuer and subject over the authenticated internal hop.
-  The issuer must match `Keycloak__Issuer`. Deploy the updated adapter and
-  CineCompass backend together to enable personal tools.
+  The issuer must match `Keycloak__Issuer`. The adapter forwards tool discovery
+  to the CineCompass backend.
 - **Language filters.** `search_screenings` defaults to `language: "en"` and
   `subtitles: "en"`, with `languageMatch: "or"`. A screening that matches
   either or both appears once. Set `languageMatch: "and"` to require both

@@ -1,12 +1,20 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using CineCompass.Api.Cineville;
 
 namespace CineCompass.Api.Notifications;
 
-internal sealed record ReminderFilters(int LookAheadDays, string? City, string[] SpokenLanguages,
-    string[] SubtitleLanguages, bool MatchEitherLanguage)
+internal sealed record ReminderFilters(int LookAheadDays,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? City,
+    [property: JsonPropertyName("selectedSpokenLanguages")] string[] SpokenLanguages,
+    [property: JsonPropertyName("selectedSubtitleLanguages")] string[] SubtitleLanguages,
+    [property: JsonIgnore] bool MatchEitherLanguage)
 {
     public const int MaximumDays = 365;
+
+    public static ReminderFilters Default => new(MaximumDays, null, ["en"], ["en"], true);
+
+    public string LanguageMatchMode => MatchEitherLanguage ? "any" : "all";
 
     public static ReminderFilters? Read(JsonElement value)
     {
