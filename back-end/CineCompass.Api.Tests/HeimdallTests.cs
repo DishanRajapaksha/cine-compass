@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Net.Http.Headers;
 using Xunit;
 
 public sealed class HeimdallTests
@@ -55,9 +56,13 @@ public sealed class HeimdallTests
         {
             ["code"] = "verified-code", ["state"] = query["state"].ToString(),
         });
+        var beforeSignIn = DateTimeOffset.UtcNow;
         var signIn = await client.GetAsync(callback);
         Assert.Equal("/", signIn.Headers.Location?.OriginalString);
-        Assert.Contains(signIn.Headers.GetValues("Set-Cookie"), cookie => cookie.StartsWith("cc.heimdall="));
+        var session = Assert.Single(signIn.Headers.GetValues("Set-Cookie").Select(value => SetCookieHeaderValue.Parse(value)),
+            cookie => cookie.Name.Value == "cc.heimdall");
+        Assert.NotNull(session.Expires);
+        Assert.InRange(session.Expires.Value, beforeSignIn.AddDays(90).AddSeconds(-1), DateTimeOffset.UtcNow.AddDays(90));
         var settings = await client.GetFromJsonAsync<JsonElement>("/api/settings");
         Assert.Equal(linked ? 5 : 0, settings.GetProperty("revision").GetInt32());
         Assert.Equal(linked, settings.GetProperty("userId").GetString() == "alice");
