@@ -28,3 +28,7 @@
   color: var(--wine);
   font-size: 12px;
 }
+
+.cc-recent-films { margin-block: 1.25rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
+.cc-recent-films h3 { margin: 0 0 .65rem; }
+.cc-recent-films ul { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: 0; list-style: none; }

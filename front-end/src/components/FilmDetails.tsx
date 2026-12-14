@@ -9,8 +9,10 @@ import MovieListAction from './MovieListAction';
 import ScreeningReminder from './ScreeningReminder';
 import ImdbLink from './ImdbLink';
 import { PlanDirection } from '../lib/eveningPlanner';
+import { recordFilmView } from '../lib/recentFilms';
 
 export default function FilmDetails({ movie, releaseLabel, initialShowtimesOpen = false, alternatives = false, screening, cities, city, saved, onSave, onPlan, onClose, onMarkWatched, filmSaved, onToggleFilm }: { filmSaved: boolean; onToggleFilm: () => void; onMarkWatched: () => void; movie:Movie;releaseLabel?:string;initialShowtimesOpen?:boolean;alternatives?:boolean;screening?: Screening; cities: City[]; city: string | null; saved: SavedShowtime[]; onSave: (screening: Screening) => void; onPlan: (screening: Screening, direction?: PlanDirection) => void; onClose: () => void }) {
+  useEffect(() => recordFilmView(movie), [movie]);
   const showtime = screening?.showtime;
   const [showtimesOpen, setShowtimesOpen] = useState(initialShowtimesOpen);
   const [posterFailed, setPosterFailed] = useState(false);

@@ -4,6 +4,8 @@ import { Movie } from '../types/Movie';
 import { movieService } from '../services/movieService';
 import CatalogueFilm, { CatalogueProps } from './CatalogueFilm';
 import './FilmSearch.css';
+import RecentFilms from './RecentFilms';
+import CatalogueDetails from './CatalogueDetails';
 
 export default function FilmSearch(props: CatalogueProps) {
   const [input, setInput] = useState('');
@@ -11,6 +13,7 @@ export default function FilmSearch(props: CatalogueProps) {
   const [movies, setMovies] = useState<Movie[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [details, setDetails] = useState<Movie | null>(null);
   const [failed, setFailed] = useState(false);
   const pending = useRef<AbortController | null>(null);
 
@@ -64,7 +67,9 @@ export default function FilmSearch(props: CatalogueProps) {
         ? `Showing ${visible.length} film${visible.length === 1 ? '' : 's'} for “${query}”`
         : nextCursor ? 'More results are available.' : `No films found for “${query}”.`}
     </div>
-    {visible.map(movie => <CatalogueFilm key={movie.id} {...props} movie={movie} label="Search result"/>)}
+    {!query && <RecentFilms onOpen={setDetails}/>}
+    {visible.map(movie => <CatalogueFilm key={movie.id} {...props} movie={movie} label="Search result" onDetails={() => setDetails(movie)}/>)}
+    {details && <CatalogueDetails key={details.id} {...props} movie={details} onClose={() => setDetails(null)}/>}
     {failed && <div className="cc-error" role="alert">
       {nextCursor ? 'More results could not be loaded.' : 'Film search could not be loaded.'}{' '}
       <button className="cc-text-button" onClick={() => void search(query, nextCursor ?? undefined)}>Try again</button>

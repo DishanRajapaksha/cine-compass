@@ -33,6 +33,13 @@ internal static class ProgrammeRest
             return new { page = 1, results = movies, total_pages = 1, total_results = movies.Length };
         });
 
+        group.MapGet("/films/{id}", async (string id, CinevilleProgramme programme, CancellationToken ct) =>
+        {
+            if (id.Length > 128) throw new ProgrammeInputException("Use a film ID containing 1 to 128 characters.");
+            var film = await programme.FindFilmById(id, ct);
+            return film is null ? Results.NotFound() : Results.Ok(AsMovie(film, [], catalogue: true));
+        });
+
         group.MapGet("/films/{id}/showtimes", async (string id, [AsParameters] ScreeningQuery args,
             CinevilleProgramme programme, CancellationToken ct) =>
         {

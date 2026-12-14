@@ -974,3 +974,19 @@ test('undo restores a watched film to the programme and restores a removed scree
   fireEvent.click(screen.getByRole('button',{name:'Undo'}));
   expect(screen.getByRole('button',{name:'Remove Perfect Days at 23:58'})).toBeInTheDocument();
 });
+
+test('reopens a recently viewed film from Search and clears the history', async () => {
+  const film = (await service.getPopularMovies()).results[0];
+  service.getFilm.mockResolvedValue(film);
+  render(<App/>);
+  fireEvent.click(await screen.findByRole('button',{name:'Perfect Days'}));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Close film details'}));
+  fireEvent.click(within(screen.getByRole('navigation')).getByRole('button',{name:'Search'}));
+  const recent = screen.getByRole('region',{name:'Recently viewed films'});
+  fireEvent.click(within(recent).getByRole('button',{name:'Perfect Days'}));
+  expect(await screen.findByRole('dialog')).toHaveAccessibleName('Perfect Days');
+  expect(service.getFilm).toHaveBeenCalledWith('film', expect.any(AbortSignal));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Close film details'}));
+  fireEvent.click(within(recent).getByRole('button',{name:'Clear recent films'}));
+  expect(screen.queryByRole('region',{name:'Recently viewed films'})).not.toBeInTheDocument();
+});

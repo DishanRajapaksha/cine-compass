@@ -70,6 +70,9 @@ export const movieService = {
     return availability;
   },
 
+  getFilm: (movieId: string, signal?: AbortSignal): Promise<Movie> =>
+    read(`/films/${encodeURIComponent(movieId)}`, undefined, signal),
+
   getMovieShowtimes: (movieId: string, filters?: MovieFilters): Promise<Movie | null> =>
     read(`/films/${encodeURIComponent(movieId)}/showtimes`, screeningParams(filters)),
 

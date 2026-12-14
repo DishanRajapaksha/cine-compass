@@ -2,8 +2,9 @@ import { screeningRemindersKey } from './screeningReminders';
 import { legacyListKeys, movieListsKey, normalizeMovieListSettings } from './movieLists';
 
 export const programmePresetsKey = 'cinecompass_programme_presets';
+export const recentFilmsKey = 'cinecompass_recent_films';
 export const cinemaListsKey = 'cinecompass_cinema_lists';
-export const syncKeys = ['cinecompass_schedule_filters','cinecompass_schedule_view','cinecompass_catalogue_view','cinecompass_now_showing_sort','cinecompass_upcoming_sort','cinecompass_schedule_grouping','cineville_saved_showtimes',movieListsKey,screeningRemindersKey,cinemaListsKey,programmePresetsKey,'cinecompass_planner_prefs','cineville_filters','cineville_filters_open','cineville_timeline_prefs','cineville_timeline_theater_order'];
+export const syncKeys = ['cinecompass_schedule_filters','cinecompass_schedule_view','cinecompass_catalogue_view','cinecompass_now_showing_sort','cinecompass_upcoming_sort','cinecompass_schedule_grouping','cineville_saved_showtimes',movieListsKey,screeningRemindersKey,cinemaListsKey,programmePresetsKey,recentFilmsKey,'cinecompass_planner_prefs','cineville_filters','cineville_filters_open','cineville_timeline_prefs','cineville_timeline_theater_order'];
 export const settingsEvent = 'cinecompass-settings-changed';
 
 export function setPreference(key: string, value: string) {
