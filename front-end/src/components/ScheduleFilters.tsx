@@ -35,6 +35,7 @@ export default function ScheduleFilters({ filters, cities, query, languages, spe
       <label className="cc-field cc-secondary-label">After<input type="time" value={filters.startTime || ''} onInput={e => update({startTime:e.currentTarget.value || null})}/></label>
       <label className="cc-field cc-secondary-label">Before<input type="time" value={filters.endTime || ''} onInput={e => update({endTime:e.currentTarget.value || null})}/></label>
     </div></fieldset>
+    <label className="cc-field">Finish before<input type="time" value={filters.finishBefore || ''} onInput={e => update({finishBefore:e.currentTarget.value || null})}/></label>
     <div>
       <div className={showCinemaLists ? 'cc-cinema-select with-lists' : 'cc-cinema-select'} ref={dropdown} onKeyDown={e => { if(e.key === 'Escape') { setCinemasOpen(false); trigger.current?.focus(); } }}>
         <span id={`${cinemaId}-label`}>Cinemas</span>

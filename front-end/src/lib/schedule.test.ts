@@ -29,3 +29,18 @@ test('OR includes either language match, AND requires both, and other filters st
     expect(filterScreenings([movie],{...selected,languageMatchMode,selectedSubtitleLanguages:[],selectedSpokenLanguages:[]},'')).toHaveLength(3);
   }
 });
+
+test('filters by each screening’s Amsterdam finish time, excluding overnight and unknown finishes', () => {
+  const finishes = [
+    ['exact', '2026-10-01T16:00:00Z', '2026-10-01T19:00:00Z'],
+    ['too-late', '2026-10-01T16:00:00Z', '2026-10-01T19:01:00Z'],
+    ['overnight', '2026-10-01T20:00:00Z', '2026-10-02T00:00:00Z'],
+    ['unknown', '2026-10-01T17:00:00Z', ''],
+    ['next-day', '2026-10-02T16:00:00Z', '2026-10-02T18:00:00Z'],
+  ];
+  const film = {...movie, showtimes: finishes.map(([id, startDate, endDate]) => ({
+    ...showtime(id, startDate), endDate,
+  }))};
+  expect(filterScreenings([film], {...filters, finishBefore: '21:00'}, '').map(s => s.showtime.id))
+    .toEqual(['exact', 'next-day']);
+});

@@ -108,6 +108,7 @@ export interface MovieFilters extends LanguageFilterValues {
   selectedTheaters: string[];
   selectedSpecials: string[];
   startTime: string | null; // Format: "HH:MM"
+  finishBefore?: string | null; // Latest same-day finish in Amsterdam, HH:MM
   endTime: string | null;   // Format: "HH:MM"
   startDate: string | null; // Format: "YYYY-MM-DD"
   endDate: string | null;   // Format: "YYYY-MM-DD"

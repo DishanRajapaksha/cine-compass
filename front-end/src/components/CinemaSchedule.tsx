@@ -34,6 +34,7 @@ const defaults = (): MovieFilters => ({ selectedCity:'Amsterdam', selectedTheate
 const validFilters = (value: unknown): value is MovieFilters => {
   if (!value || typeof value !== 'object') return false;
   const f = value as MovieFilters;
+  if (f.finishBefore != null && (typeof f.finishBefore !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(f.finishBefore))) return false;
   if (f.watchlistOnly !== undefined && typeof f.watchlistOnly !== 'boolean') return false;
   if (f.languageMatchMode !== undefined && f.languageMatchMode !== 'any' && f.languageMatchMode !== 'all') return false;
   return (f.selectedCity === null || typeof f.selectedCity === 'string') && ['selectedTheaters','selectedSubtitleLanguages','selectedSpokenLanguages','selectedSpecials'].every(key => Array.isArray((f as unknown as Record<string, unknown>)[key]) && ((f as unknown as Record<string, string[]>)[key]).every(item => typeof item === 'string')) && ['startDate','endDate','startTime','endTime'].every(key => (f as unknown as Record<string, unknown>)[key] === null || typeof (f as unknown as Record<string, unknown>)[key] === 'string');

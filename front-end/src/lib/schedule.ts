@@ -39,6 +39,11 @@ export function filterScreenings(movies: Movie[], filters: MovieFilters, query: 
         (!filters.selectedTheaters.length || filters.selectedTheaters.includes(showtime.theaterId)) &&
         (!filters.startDate || date >= filters.startDate) && (!filters.endDate || date <= filters.endDate) &&
         (!filters.startTime || time >= filters.startTime) && (!filters.endTime || time <= filters.endTime) &&
+        (!filters.finishBefore || (
+          Date.parse(showtime.endDate) > Date.parse(showtime.startDate) &&
+          amsterdamDate(showtime.endDate) === date &&
+          screeningTime(showtime.endDate) <= filters.finishBefore
+        )) &&
         matchesLanguage &&
         (!filters.selectedSpecials.length || filters.selectedSpecials.some(special => (showtime.specials || '').toLowerCase().includes(special.toLowerCase())));
     }).sort((a, b) => Date.parse(a.showtime.startDate) - Date.parse(b.showtime.startDate) || a.movie.title.localeCompare(b.movie.title));
