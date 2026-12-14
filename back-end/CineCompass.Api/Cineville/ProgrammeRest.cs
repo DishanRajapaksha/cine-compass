@@ -76,7 +76,10 @@ internal static class ProgrammeRest
         if (filmIds.Any(string.IsNullOrWhiteSpace))
             throw new ProgrammeInputException("Provide valid film IDs.");
 
-        var nextScreenings = filmIds.Distinct(StringComparer.Ordinal)
+        var normalized = filmIds.Distinct(StringComparer.Ordinal)
+            .Where(id => Guid.TryParseExact(id, "D", out _))
+            .ToDictionary(id => id, id => WatchedMovieMatcher.Id(id), StringComparer.Ordinal);
+        var nextScreenings = normalized.Values.Distinct(StringComparer.Ordinal)
             .ToDictionary(id => id, _ => (DateTimeOffset?)null, StringComparer.Ordinal);
         foreach (var ids in nextScreenings.Keys.ToArray().Chunk(100))
         {
@@ -84,7 +87,7 @@ internal static class ProgrammeRest
             foreach (var group in batch.Screenings.GroupBy(screening => screening.Film!.Id))
                 nextScreenings[group.Key] = group.Min(screening => screening.Showtime.StartDate);
         }
-        return nextScreenings;
+        return normalized.ToDictionary(pair => pair.Key, pair => nextScreenings[pair.Value], StringComparer.Ordinal);
     }
 
     private static IEnumerable<Movie> GroupMovies(IEnumerable<Screening> screenings) =>

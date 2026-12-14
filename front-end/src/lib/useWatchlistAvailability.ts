@@ -15,13 +15,15 @@ export function groupWatchlist(films: SavedFilm[], availability: Availability, n
     {label:'Playing now', films:[] as SavedFilm[]},
     {label:'Upcoming', films:[] as SavedFilm[]},
     {label:'No published screenings', films:[] as SavedFilm[]},
+    {label:'Availability unknown', films:[] as SavedFilm[]},
   ];
   const upcoming = new Set(availability.upcoming.map(movie => movie.id));
   for (const film of films) {
     const next = availability.next[film.id];
     const anyUpcoming = upcoming.has(film.id) || Boolean(next);
     const playing = Boolean(next && Date.parse(next) < now + oneWeek);
-    groups[playing ? 0 : anyUpcoming ? 1 : 2].films.push(film);
+    const checked = Object.prototype.hasOwnProperty.call(availability.next, film.id);
+    groups[playing ? 0 : anyUpcoming ? 1 : checked ? 2 : 3].films.push(film);
   }
   return groups.filter(group => group.films.length);
 }

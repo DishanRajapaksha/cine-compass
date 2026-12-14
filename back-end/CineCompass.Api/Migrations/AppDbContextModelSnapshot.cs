@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261119102623_OmdbCredentials";
+    public override string LastMigrationId => "20261214210255_LastOpportunityNotifications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -149,11 +149,20 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("FoundAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<bool>("IsLastOpportunity")
+                    .HasColumnType("boolean");
+
                 b.Property<bool>("IsRead")
                     .HasColumnType("boolean");
 
                 b.Property<string>("LanguageVersion")
                     .HasColumnType("text");
+
+                b.Property<int?>("OpportunityLookAheadDays")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("RemainingScreenings")
+                    .HasColumnType("integer");
 
                 b.Property<string>("ScreeningId")
                     .IsRequired()
@@ -191,7 +200,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("UserId", "IsRead");
 
-                b.HasIndex("UserId", "ScreeningId")
+                b.HasIndex("UserId", "ScreeningId", "IsLastOpportunity")
                     .IsUnique();
 
                 b.ToTable("ScreeningNotifications");

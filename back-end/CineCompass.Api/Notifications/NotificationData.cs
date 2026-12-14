@@ -16,6 +16,9 @@ public sealed class ScreeningNotification
     public DateTimeOffset StartsAt { get; set; }
     public DateTimeOffset FoundAt { get; set; }
     public bool IsRead { get; set; }
+    public bool IsLastOpportunity { get; set; }
+    public int? RemainingScreenings { get; set; }
+    public int? OpportunityLookAheadDays { get; set; }
     public string[]? AudioLanguages { get; set; }
     public string? AudioSource { get; set; }
     public string? LanguageVersion { get; set; }
@@ -46,7 +49,7 @@ internal static class NotificationData
         model.Entity<ScreeningNotificationScan>().Property(row => row.Id).ValueGeneratedNever();
         model.Entity<ScreeningNotificationScan>().Property(row => row.CompletedDay).IsConcurrencyToken();
         var inbox = model.Entity<ScreeningNotification>();
-        inbox.HasIndex(row => new { row.UserId, row.ScreeningId }).IsUnique();
+        inbox.HasIndex(row => new { row.UserId, row.ScreeningId, row.IsLastOpportunity }).IsUnique();
         inbox.HasIndex(row => new { row.UserId, row.Id });
         inbox.HasIndex(row => new { row.UserId, row.IsRead });
         inbox.HasIndex(row => new { row.UserId, row.FoundAt });

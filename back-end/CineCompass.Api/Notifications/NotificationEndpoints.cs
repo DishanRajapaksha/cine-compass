@@ -26,7 +26,8 @@ internal static class NotificationEndpoints
             {
                 row.Id, row.ScreeningId, row.FilmId, row.FilmTitle, row.TheaterName, row.TheaterCity,
                 row.TicketingUrl, row.StartsAt, row.FoundAt, row.IsRead, row.AudioLanguages, row.AudioSource,
-                row.LanguageVersion, row.SubtitleLanguages, row.SubtitleStatus
+                row.LanguageVersion, row.SubtitleLanguages, row.SubtitleStatus,
+                row.IsLastOpportunity, row.RemainingScreenings, row.OpportunityLookAheadDays
             }).ToArrayAsync(ct);
             return Results.Ok(new { items, unread, nextBefore = page.Length > PageSize ? page[PageSize - 1].LastId : (long?)null });
         });

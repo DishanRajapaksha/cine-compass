@@ -13,18 +13,21 @@ public sealed partial class ProgrammeTests
     [Fact]
     public async Task Watchlist_availability_finds_the_first_published_screening_in_the_city()
     {
-        using var upstream = new ProgrammeUpstream { FarScreeningDate = "2099-12-03" };
+        const string film = "00000000-0000-4000-8000-000000000001";
+        const string missing = "00000000-0000-4000-8000-000000000002";
+        using var upstream = new ProgrammeUpstream { FarScreeningDate = "2099-12-03", FilmId = film };
         using var factory = Factory(upstream);
         using var http = factory.CreateClient();
 
         var availability = await http.GetFromJsonAsync<JsonElement>(
-            "/api/cineville/watchlist-availability?filmId=film&filmId=missing&city=Rotterdam");
-        Assert.Equal(DateTimeOffset.Parse("2026-11-19T19:00:00Z"), availability.GetProperty("film").GetDateTimeOffset());
-        Assert.Equal(JsonValueKind.Null, availability.GetProperty("missing").ValueKind);
+            $"/api/cineville/watchlist-availability?filmId={film}&filmId={missing}&filmId=legacy&city=Rotterdam");
+        Assert.Equal(DateTimeOffset.Parse("2026-11-19T19:00:00Z"), availability.GetProperty(film).GetDateTimeOffset());
+        Assert.Equal(JsonValueKind.Null, availability.GetProperty(missing).ValueKind);
+        Assert.False(availability.TryGetProperty("legacy", out _));
         var request = upstream.Requests.First(item => item.Path == "/events/search");
         using var body = JsonDocument.Parse(request.Body!);
         var productionIds = body.RootElement.GetProperty("productionId").GetProperty("in");
-        Assert.Equal(new[] { "film", "missing" }, productionIds.EnumerateArray().Select(id => id.GetString()));
+        Assert.Equal(new[] { film, missing }, productionIds.EnumerateArray().Select(id => id.GetString()));
         Assert.False(body.RootElement.GetProperty("startDate").TryGetProperty("lt", out _));
     }
 

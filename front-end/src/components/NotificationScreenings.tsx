@@ -4,6 +4,7 @@ import { languageName, screeningTime } from '../lib/schedule';
 
 export type Notice = {
   id: number;
+  screeningId?: string;
   filmId: string;
   filmTitle: string;
   theaterName: string;
@@ -11,6 +12,9 @@ export type Notice = {
   ticketingUrl: string | null;
   startsAt: string;
   isRead: boolean;
+  isLastOpportunity?: boolean;
+  remainingScreenings?: number | null;
+  opportunityLookAheadDays?: number | null;
   audioLanguages?: string[] | null;
   audioSource?: string | null;
   languageVersion?: string | null;
@@ -41,6 +45,10 @@ function ScreeningNotice({notice, upcoming}: {notice: Notice; upcoming: boolean}
         <time dateTime={notice.startsAt}>{date} · {screeningTime(notice.startsAt)}</time>
         {!notice.isRead && <span className="cc-notification-new">New</span>}
       </div>
+      {notice.isLastOpportunity && <p className="cc-notification-opportunity">
+        Last opportunity · {notice.remainingScreenings} matching {notice.remainingScreenings === 1 ? 'screening' : 'screenings'}
+        {notice.opportunityLookAheadDays && ` in the next ${notice.opportunityLookAheadDays} days`}
+      </p>}
       <div className="cc-notification-venue">
         <strong>{notice.theaterName}</strong>{notice.theaterCity && <span>{notice.theaterCity}</span>}
       </div>
@@ -72,7 +80,18 @@ function NotificationFilm({group, now}: {group: DatedNotice[]; now: number}) {
 
 export default function NotificationScreenings({items}: {items: Notice[]}) {
   const now = Date.now();
-  const screenings = items.map(notice => ({notice, start: Date.parse(notice.startsAt)}))
+  const unique = new Map<string | number, Notice>();
+  for (const notice of items) {
+    const key = notice.screeningId ?? notice.id;
+    const existing = unique.get(key);
+    if (!existing) {
+      unique.set(key, notice);
+    } else {
+      const details = notice.isLastOpportunity ? notice : existing;
+      unique.set(key, {...details, isRead:notice.isRead && existing.isRead});
+    }
+  }
+  const screenings = Array.from(unique.values()).map(notice => ({notice, start: Date.parse(notice.startsAt)}))
     .sort((a, b) => Number(a.start <= now) - Number(b.start <= now) || a.start - b.start || a.notice.id - b.notice.id);
   const films = new Map<string, DatedNotice[]>();
   for (const screening of screenings) {

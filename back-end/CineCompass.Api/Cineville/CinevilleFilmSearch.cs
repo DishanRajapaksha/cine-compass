@@ -33,6 +33,32 @@ internal sealed partial class CinevilleProgramme
         return posters.Length == 1 ? posters[0] : null;
     }
 
+    public async Task<string?> ResolveWatchlistFilmId(AccountMovie movie, CancellationToken ct)
+    {
+        if (Guid.TryParseExact(movie.Id.Trim(), "D", out var catalogueId)) return catalogueId.ToString("D");
+        var title = WatchedMovieMatcher.CatalogueTitle(movie.Title);
+        if (title.Length is < 1 or > 120 || WatchedMovieMatcher.TitleAndYear(title, movie.Year) is not { } identity)
+            return null;
+
+        var matches = new HashSet<string>(StringComparer.Ordinal);
+        string? cursor = null;
+        var seenCursors = new HashSet<string>(StringComparer.Ordinal);
+        do
+        {
+            var page = await SearchCatalogue(title, cursor, ct);
+            foreach (var film in page.Films)
+                if (WatchedMovieMatcher.TitleAndYear(film.Title, film.ReleaseYear) == identity &&
+                    Guid.TryParseExact(film.Id, "D", out var id))
+                    matches.Add(id.ToString("D"));
+            if (matches.Count > 1) return null;
+            cursor = page.NextCursor;
+            if (cursor is not null && !seenCursors.Add(cursor))
+                throw new CinevilleUpstreamException(new IOException("Cineville repeated a title-search cursor."));
+        } while (cursor is not null);
+
+        return matches.SingleOrDefault();
+    }
+
     public async Task<FilmMatch[]> FindFilms(string? title, int? releaseYear, CancellationToken ct)
     {
         title = title?.Trim();

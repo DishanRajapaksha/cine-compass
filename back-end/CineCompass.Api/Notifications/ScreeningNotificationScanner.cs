@@ -8,6 +8,18 @@ internal sealed class ScreeningNotificationScanner(
     AppDbContext db, CinevilleProgramme programme, TimeProvider clock, ILogger<ScreeningNotificationScanner> logger)
 {
     internal const int DailyHour = 8;
+    private sealed class FilmNoticeRules
+    {
+        public HashSet<ReminderFilters> NewScreenings { get; } = [];
+        public ReminderFilters? LastOpportunity { get; set; }
+
+        public IEnumerable<ReminderFilters> All()
+        {
+            foreach (var filters in NewScreenings) yield return filters;
+            if (LastOpportunity is not null) yield return LastOpportunity;
+        }
+    }
+
     private static readonly StringComparer CityNames = StringComparer.OrdinalIgnoreCase;
 
     public async Task CheckDue(CancellationToken ct)
@@ -20,11 +32,10 @@ internal sealed class ScreeningNotificationScanner(
             .SingleOrDefaultAsync(row => row.Id == ScreeningNotificationScan.DailySchedule, ct);
         if (checkpoint?.CompletedDay >= today) return;
 
-        var audiences = await FilmAudiences(ct);
-        var complete = true;
+        var (audiences, complete) = await FilmAudiences(ct);
         foreach (var (filmId, audience) in audiences)
         {
-            var filters = audience.Values.SelectMany(rules => rules).ToArray();
+            var filters = audience.Values.SelectMany(rules => rules.All()).ToArray();
             var endDate = today.AddDays(filters.Max(rule => rule.LookAheadDays)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var cities = filters.Select(rule => rule.City).Distinct(CityNames).ToArray();
             var city = cities.Length == 1 ? cities[0] : null;
@@ -52,61 +63,94 @@ internal sealed class ScreeningNotificationScanner(
         await db.SaveChangesAsync(ct);
     }
 
-    private async Task<Dictionary<string, Dictionary<string, HashSet<ReminderFilters>>>> FilmAudiences(CancellationToken ct)
+    private async Task<(Dictionary<string, Dictionary<string, FilmNoticeRules>> Audiences, bool Complete)> FilmAudiences(CancellationToken ct)
     {
-        var audiences = new Dictionary<string, Dictionary<string, HashSet<ReminderFilters>>>(StringComparer.Ordinal);
+        var audiences = new Dictionary<string, Dictionary<string, FilmNoticeRules>>(StringComparer.Ordinal);
+        var watchlist = new List<(string Owner, AccountMovie Film, ReminderFilters Filters)>();
         await foreach (var row in db.Settings.AsNoTracking().Select(row => new { row.UserId, row.Json }).AsAsyncEnumerable().WithCancellation(ct))
         {
             var settings = MovieListSettings.Parse(row.Json);
-            var reminders = ReminderSettings.Parse(MovieListSettings.Text(settings[ReminderSettings.Key]));
-            if (reminders is null) continue;
+            var reminders = ReminderSettings.Read(settings);
             foreach (var (filmId, filters) in reminders.FilmRules(settings))
+                Rules(filmId, row.UserId).NewScreenings.Add(filters);
+            foreach (var film in AccountMovieLists.Read(row.Json, MovieListSettings.WatchlistId))
+                watchlist.Add((row.UserId, film, reminders.Global));
+        }
+        var complete = true;
+        foreach (var (owner, film, filters) in watchlist)
+        {
+            try
             {
-                if (!audiences.TryGetValue(filmId, out var audience))
-                    audiences[filmId] = audience = new(StringComparer.Ordinal);
-                if (!audience.TryGetValue(row.UserId, out var rules))
-                    audience[row.UserId] = rules = [];
-                rules.Add(filters);
+                if (await programme.ResolveWatchlistFilmId(film, ct) is { } id)
+                    Rules(id, owner).LastOpportunity = filters;
+            }
+            catch (CinevilleUpstreamException error) when (!ct.IsCancellationRequested)
+            {
+                logger.LogWarning(error, "Cineville could not identify watchlisted film {FilmId}", film.Id);
+                complete = false;
             }
         }
-        return audiences;
+        return (audiences, complete);
+
+        FilmNoticeRules Rules(string filmId, string owner)
+        {
+            if (!audiences.TryGetValue(filmId, out var audience))
+                audiences[filmId] = audience = new(StringComparer.Ordinal);
+            if (!audience.TryGetValue(owner, out var rules))
+                audience[owner] = rules = new();
+            return rules;
+        }
     }
 
-    private async Task StageScreenings(string filmId, Dictionary<string, HashSet<ReminderFilters>> audience,
+    private async Task StageScreenings(string filmId, Dictionary<string, FilmNoticeRules> audience,
         Screening[] screenings, DateOnly today, DateTimeOffset foundAt, CancellationToken ct)
     {
-        if (screenings.Length == 0) return;
+        var upcoming = screenings.Where(item => item.Showtime.StartDate > foundAt)
+            .DistinctBy(item => item.Showtime.Id).ToArray();
+        if (upcoming.Length == 0) return;
         var owners = audience.Keys.ToArray();
-        var screeningIds = screenings.Select(entry => entry.Showtime.Id).ToArray();
+        var screeningIds = upcoming.Select(entry => entry.Showtime.Id).ToArray();
         var saved = (await db.ScreeningNotifications
             .Where(row => owners.Contains(row.UserId) && screeningIds.Contains(row.ScreeningId))
-            .ToListAsync(ct)).ToDictionary(row => (row.UserId, row.ScreeningId));
-        foreach (var screening in screenings)
+            .ToListAsync(ct)).ToDictionary(row => (row.UserId, row.ScreeningId, row.IsLastOpportunity));
+
+        foreach (var (owner, rules) in audience)
         {
-            var time = screening.Showtime;
-            if (time.StartDate <= clock.GetUtcNow()) continue;
-            var date = ProgrammeDates.Today(time.StartDate);
-            foreach (var (owner, rules) in audience)
+            foreach (var screening in upcoming)
             {
-                if (saved.TryGetValue((owner, time.Id), out var existing))
+                if (saved.TryGetValue((owner, screening.Showtime.Id, false), out var existing))
                 {
                     if (existing.SubtitleStatus is null) existing.RecordLanguages(screening);
-                    continue;
                 }
-                if (!rules.Any(rule => date <= today.AddDays(rule.LookAheadDays) &&
-                    (rule.City is null || CityNames.Equals(rule.City, time.TheaterCity)) &&
-                    ScreeningLanguage.Matches(screening, rule.SpokenLanguages, rule.SubtitleLanguages, rule.MatchEitherLanguage)))
-                    continue;
-                var notice = new ScreeningNotification
-                {
-                    UserId = owner, FilmId = filmId, ScreeningId = time.Id, FilmTitle = screening.Film!.Title,
-                    TheaterName = time.TheaterName, TheaterCity = time.TheaterCity, TicketingUrl = time.TicketingUrl,
-                    StartsAt = time.StartDate.ToUniversalTime(), FoundAt = foundAt
-                };
-                notice.RecordLanguages(screening);
-                saved.Add((owner, time.Id), notice);
-                db.ScreeningNotifications.Add(notice);
+                else if (rules.NewScreenings.Any(rule => Matches(screening, rule, today)))
+                    Add(screening, owner);
             }
+
+            if (rules.LastOpportunity is not { } opportunity) continue;
+            var remaining = upcoming.Where(screening => Matches(screening, opportunity, today)).Take(3).ToArray();
+            if (remaining.Length is 0 or > 2 ||
+                remaining.Any(screening => saved.ContainsKey((owner, screening.Showtime.Id, true))))
+                continue;
+            foreach (var screening in remaining) Add(screening, owner, remaining.Length, opportunity.LookAheadDays);
+        }
+
+        void Add(Screening screening, string owner, int? remaining = null, int? lookAhead = null)
+        {
+            var time = screening.Showtime;
+            var notice = new ScreeningNotification
+            {
+                UserId = owner, FilmId = filmId, ScreeningId = time.Id, FilmTitle = screening.Film!.Title,
+                TheaterName = time.TheaterName, TheaterCity = time.TheaterCity, TicketingUrl = time.TicketingUrl,
+                StartsAt = time.StartDate.ToUniversalTime(), FoundAt = foundAt, IsLastOpportunity = remaining is not null,
+                RemainingScreenings = remaining, OpportunityLookAheadDays = lookAhead
+            };
+            notice.RecordLanguages(screening);
+            db.ScreeningNotifications.Add(notice);
         }
     }
+
+    private static bool Matches(Screening screening, ReminderFilters rule, DateOnly today) =>
+        ProgrammeDates.Today(screening.Showtime.StartDate) <= today.AddDays(rule.LookAheadDays) &&
+        (rule.City is null || CityNames.Equals(rule.City, screening.Showtime.TheaterCity)) &&
+        ScreeningLanguage.Matches(screening, rule.SpokenLanguages, rule.SubtitleLanguages, rule.MatchEitherLanguage);
 }

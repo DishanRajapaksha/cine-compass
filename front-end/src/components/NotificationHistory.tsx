@@ -50,7 +50,7 @@ export default function NotificationHistory({unread, refreshCount}: {unread: num
     {error && <p className="cc-error" role="alert">{error}</p>}
     {!page && busy && <p role="status">Loading notifications…</p>}
     {page && (page.items.length ? <NotificationScreenings items={page.items}/> :
-      <div className="cc-empty"><Bell size={28} aria-hidden="true"/><h3>No screening notifications yet</h3><p>Follow a film or a list to get started.</p></div>)}
+      <div className="cc-empty"><Bell size={28} aria-hidden="true"/><h3>No screening notifications yet</h3><p>Follow films or lists for new screenings, or save a film for last opportunity alerts.</p></div>)}
     {page?.nextBefore && <button className="cc-text-button" disabled={busy} onClick={() => void load(page.nextBefore!)}>Load older notifications</button>}
   </section>;
 }

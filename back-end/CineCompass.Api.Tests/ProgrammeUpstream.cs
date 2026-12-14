@@ -19,6 +19,7 @@ internal sealed class ProgrammeUpstream : HttpMessageHandler
 
     public ConcurrentQueue<(string Path, string? Body, HttpMethod Method)> Requests { get; } = new();
     public string? CursorOverride { get; set; }
+    public string FilmId { get; init; } = "film";
     public string? FarScreeningDate { get; init; }
     public bool IncludeNewReminderScreenings { get; set; }
     public bool IncludeEnglishScreenings { get; set; }
@@ -92,11 +93,12 @@ internal sealed class ProgrammeUpstream : HttpMessageHandler
             : Page("events", null, early, late, Event("panel", 21, "", film: false));
     }
 
-    private static string Event(string id, int hour, string? subtitles, bool film = true,
+    private string Event(string id, int hour, string? subtitles, bool film = true,
         string? spokenLanguage = null, string? version = null, bool withoutSubtitles = false, bool publishedEnd = false,
         string venue = Eye, string date = "2026-11-19")
     {
         var production = film ? JsonNode.Parse(Film) : null;
+        if (production is not null) production["id"] = FilmId;
         if (spokenLanguage is not null)
             production!["attributes"]!["spokenLanguages"] = new JsonArray(JsonValue.Create(spokenLanguage));
         return JsonSerializer.Serialize(new

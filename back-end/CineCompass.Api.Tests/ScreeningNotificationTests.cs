@@ -24,6 +24,67 @@ public sealed class ScreeningNotificationTests
     }
 
     [Fact]
+    public async Task Last_opportunity_alerts_when_a_watchlisted_film_has_few_remaining_showtimes()
+    {
+        const string film = "00000000-0000-4000-8000-000000000001";
+        using var upstream = new ProgrammeUpstream { FarScreeningDate = "2026-11-20", FilmId = film };
+        using var database = new ApiFactory();
+        var clock = new MutableClock { Now = DateTimeOffset.Parse("2026-11-19T07:00:00Z") };
+        using var factory = database.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.Replace(ServiceDescriptor.Singleton<TimeProvider>(clock));
+            services.AddHttpClient("Cineville").ConfigurePrimaryHttpMessageHandler(() => upstream);
+        }));
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        const string lists = """[{"id":"watchlist","name":"Watchlist","films":[{"id":"00000000-0000-4000-8000-000000000001","title":"A Film","year":2025,"posterPath":""}]}]""";
+        const string rules = """{"lookAheadDays":7,"city":"Amsterdam","selectedSpokenLanguages":[],"selectedSubtitleLanguages":[],"filmIds":[],"listIds":[]}""";
+        foreach (var owner in new[] { "watchlist-only", "also-following" })
+        {
+            db.Users.Add(new AppUser { Id = owner, UserName = owner });
+            db.Settings.Add(new UserSettings
+            {
+                UserId = owner,
+                Json = JsonSerializer.Serialize(new Dictionary<string, string>
+                {
+                    [MovieListSettings.Key] = lists,
+                    [ReminderSettings.Key] = owner == "watchlist-only" ? rules :
+                        rules.Replace("\"filmIds\":[]", $"\"filmIds\":[\"{film}\"]", StringComparison.Ordinal)
+                })
+            });
+        }
+        await db.SaveChangesAsync();
+
+        var scanner = scope.ServiceProvider.GetRequiredService<ScreeningNotificationScanner>();
+        await scanner.CheckDue(CancellationToken.None);
+        Assert.Empty(db.ScreeningNotifications.Where(row => row.IsLastOpportunity));
+        Assert.Equal(3, db.ScreeningNotifications.Count(row => row.UserId == "also-following"));
+
+        clock.Now = DateTimeOffset.Parse("2026-11-20T07:00:00Z");
+        await scanner.CheckDue(CancellationToken.None);
+        var alerts = db.ScreeningNotifications.Where(row => row.IsLastOpportunity).ToArray();
+        Assert.Equal(2, alerts.Length);
+        Assert.All(alerts, alert =>
+        {
+            Assert.Equal("later-window", alert.ScreeningId);
+            Assert.Equal(1, alert.RemainingScreenings);
+            Assert.Equal(7, alert.OpportunityLookAheadDays);
+        });
+
+        clock.Now = DateTimeOffset.Parse("2026-11-20T08:00:00Z");
+        await scanner.CheckDue(CancellationToken.None);
+        Assert.Equal(2, db.ScreeningNotifications.Count(row => row.IsLastOpportunity));
+
+        using var alice = factory.CreateClient();
+        alice.DefaultRequestHeaders.Add("Test-User", "watchlist-only");
+        var inbox = await alice.GetFromJsonAsync<JsonElement>("/api/notifications");
+        var notice = Assert.Single(inbox.GetProperty("items").EnumerateArray());
+        Assert.True(notice.GetProperty("isLastOpportunity").GetBoolean());
+        Assert.Equal(1, notice.GetProperty("remainingScreenings").GetInt32());
+    }
+
+    [Fact]
     public async Task Daily_scan_respects_account_windows_and_keeps_owned_history_after_screenings()
     {
         using var upstream = new ProgrammeUpstream { FarScreeningDate = "2026-12-19" };
