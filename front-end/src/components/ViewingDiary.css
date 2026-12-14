@@ -1,0 +1,22 @@
+.cc-viewing-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 0 16px; border-block: 1px solid var(--rule); padding: 16px 0; }
+.cc-viewing-review, .cc-viewing-actions { grid-column: 1 / -1; }
+.cc-viewing-review textarea { background: var(--paper); border: 1px solid var(--rule); border-radius: 3px; padding: 8px; }
+.cc-viewing-actions { display: flex; gap: 16px; align-items: center; }
+.cc-viewing-history { list-style: none; padding: 0; }
+.cc-viewing-history li { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--rule); padding: 16px 0; }
+.cc-viewing-history h3 { margin: 0; }
+.cc-viewing-history p { margin: 6px 0 0; }
+.cc-viewing-review-copy { white-space: pre-wrap; }
+.cc-diary-saved { max-width: 36rem; }
+.cc-viewing-recap header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cc-diary-summary, .cc-diary-rankings { display: flex; flex-wrap: wrap; gap: 16px 30px; }
+.cc-diary-summary dd { font-size: 1.55rem; margin: 3px 0; color: var(--wine); }
+.cc-diary-chart { list-style: none; padding: 0; margin-block: 1rem; }
+.cc-diary-chart li { display: grid; grid-template-columns: 3rem minmax(0, 22rem) 2rem; align-items: center; gap: 9px; margin-block: 5px; }
+.cc-diary-chart meter { width: 100%; height: 1.1rem; }
+.cc-diary-chart meter::-webkit-meter-optimum-value { background: var(--wine); }
+.cc-diary-ranking ol { padding-inline-start: 1.25rem; }
+.cc-diary-ranking li span { margin-inline-start: 5px; color: var(--muted); }
+.cc-diary-cost { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 20px; border: 1px solid var(--rule); }
+.cc-diary-cost input { max-width: 85px; margin-left: 6px; }

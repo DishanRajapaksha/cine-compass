@@ -68,6 +68,11 @@ export type ReservationState = 'saved' | 'reserved' | 'confirmed' | 'cancelled';
 
 export interface SavedShowtime {
   reservationState?: ReservationState;
+  runtime?: number;
+  audio?: string;
+  subtitles?: string;
+  directors?: string[];
+  auditorium?: string;
   movieId: string;
   movieTitle: string;
   posterPath: string;
@@ -89,6 +94,8 @@ export interface MovieResponse {
 
 // Filter types
 export interface Theater {
+  address?: string;
+  website?: string;
   id: string;
   name: string;
   city: string;

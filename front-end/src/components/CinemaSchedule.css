@@ -528,7 +528,7 @@
 .cc-catalogue-range-grid .cc-field{margin:0;font-size:12px;font-weight:normal}
 @media(max-width:600px){.cc-catalogue-range-grid{grid-template-columns:minmax(0,1fr);gap:18px}}
 
-.cc-double-bill-toggle { order: 1; align-self: flex-start; margin-bottom: 12px; }
+.cc-programme-actions { order: 1; display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; }
 .cc-planner-settings { order: 2; margin: 0 0 15px; }
 .cc-planner-settings .cc-planner { position: static; margin: 10px 0; }
 .cc-planner-settings summary { cursor: pointer; color: var(--wine); }
@@ -558,3 +558,17 @@
 .cc-reservation-status { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }
 .cc-reservation-status select { max-width: 100%; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); padding: 4px 6px; }
 .cc-detail-screening { flex-wrap: wrap; }
+
+.cc-cinema-profile .cc-field { margin-block: 10px; }
+.cc-cinema-profile textarea { border: 1px solid var(--rule); padding: 6px; background: var(--paper); }
+.cc-cinema-profile .cc-cinema-screenings { max-height: 220px; overflow: auto; padding-left: 20px; }
+.cc-cinema-profile .cc-cinema-screenings li { padding-block: 4px; }
+.cc-cinema-profile .cc-cinema-preferences fieldset { margin: 10px 0; border: 1px solid var(--rule); }
+.cc-venue .cc-text-button, .cc-saved-venue .cc-text-button { text-align: left; align-self: flex-start; }
+
+.cc-watch-now-area { order: 3; }
+.cc-watch-now header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cc-watch-now-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.cc-watch-now-controls input { width: 64px; }
+.cc-watch-now ol { padding-left: 22px; }
+.cc-watch-now li { padding-block: 10px; border-bottom: 1px solid var(--rule); }

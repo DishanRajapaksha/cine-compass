@@ -9,6 +9,7 @@ import MovieListAction from './MovieListAction';
 import ScreeningReminder from './ScreeningReminder';
 import ImdbLink from './ImdbLink';
 import CinemaDirections from './CinemaDirections';
+import CinemaScreeningInfo from './CinemaScreeningInfo';
 import ReservationStatus from './ReservationStatus';
 import useWatchlistAvailability, { groupWatchlist } from '../lib/useWatchlistAvailability';
 
@@ -36,7 +37,7 @@ function FilmCard({film,entries,inWatchlist,...props}: Omit<Props,'films'|'onBro
     </div>
     {entries.length > 0 && <div className="cc-watchlist-screenings">{entries.map(s => <article className="cc-saved-row" key={s.showtimeId} aria-label={`Saved screening for ${s.movieTitle} at ${screeningTime(s.startDate)}`}>
       <div className="cc-saved-time"><strong>{screeningTime(s.startDate)} <span>–</span> {screeningTime(s.endDate)}</strong><small>{dateLabel(amsterdamDate(s.startDate))}</small></div>
-      <div className="cc-saved-venue"><strong>{s.theaterName}</strong><span>{s.theaterCity}</span><CinemaDirections name={s.theaterName} city={s.theaterCity}/><ReservationStatus screening={s} onChange={props.onReservationChange}/>{Date.parse(s.startDate) < Date.now() && <small className="cc-saved-marker">Past saved screening</small>}</div>
+      <div className="cc-saved-venue"><CinemaScreeningInfo id={s.theaterId} name={s.theaterName} city={s.theaterCity} start={s.startDate}/><CinemaDirections name={s.theaterName} city={s.theaterCity}/><ReservationStatus screening={s} onChange={props.onReservationChange}/>{Date.parse(s.startDate) < Date.now() && <small className="cc-saved-marker">Past saved screening</small>}</div>
       <div className="cc-saved-screening-actions">{s.ticketingUrl && <a target="_blank" rel="noopener noreferrer" href={s.ticketingUrl} title="Tickets (opens in a new tab)" aria-label={`Tickets for ${s.movieTitle}`}><Ticket size={15}/><span className="cc-saved-ticket-label">Tickets</span></a>}<button className="cc-watchlist-icon" aria-label={`Remove ${s.movieTitle} at ${screeningTime(s.startDate)}`} title="Remove saved screening" onClick={() => props.onRemove(s.showtimeId)}><X size={17}/></button></div>
     </article>)}</div>}
     <div className="cc-watchlist-showtimes-toggle"><button className="cc-watchlist-showtimes" aria-expanded={expanded} aria-controls={showtimesId} onClick={() => setExpanded(v => !v)}>{expanded ? 'Hide showtimes' : 'Find showtimes'} <ChevronDown size={15}/></button></div>

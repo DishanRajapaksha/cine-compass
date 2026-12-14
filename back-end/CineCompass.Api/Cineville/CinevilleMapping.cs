@@ -20,11 +20,19 @@ internal static class CinevilleMapping
         value.Field(key) is { ValueKind: JsonValueKind.Number } number && number.TryGetInt32(out var result)
             ? result : 0;
 
-    public static Cinema? Cinema(JsonElement venue) =>
-        venue.Text("id") is { Length: > 0 } id && venue.Text("name") is { Length: > 0 } name &&
-        venue.Field("address").Text("city") is { Length: > 0 } city &&
-        venue.Field("isHidden").ValueKind != JsonValueKind.True
-            ? new(id, name, city) : null;
+    public static Cinema? Cinema(JsonElement venue)
+    {
+        var address = venue.Field("address");
+        if (venue.Text("id") is not { Length: > 0 } id || venue.Text("name") is not { Length: > 0 } name ||
+            address.Text("city") is not { Length: > 0 } city || venue.Field("isHidden").ValueKind == JsonValueKind.True)
+            return null;
+        var street = address.Text("street");
+        var line = street is { Length: > 0 }
+            ? string.Join(" ", new[] { street, address.Text("houseNumber"), address.Text("postalCode") }
+                .Where(part => !string.IsNullOrWhiteSpace(part)))
+            : null;
+        return new(id, name, city, line, WebLink(venue.Field("attributes").Text("website")));
+    }
 
     public static Film? Film(JsonElement raw)
     {

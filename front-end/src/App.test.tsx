@@ -1053,3 +1053,59 @@ test('keeps reservation status across reload and provides directions to the save
   fireEvent.click(screen.getByRole('tab',{name:'Saved showtimes 1'}));
   expect(screen.getByLabelText('Reservation status')).toHaveValue('confirmed');
 });
+
+test('records repeated visits with ratings and calculates the annual subscription cost', async () => {
+  jest.spyOn(window.crypto,'randomUUID')
+    .mockReturnValueOnce('00000000-0000-4000-8000-000000001001')
+    .mockReturnValueOnce('00000000-0000-4000-8000-000000001002');
+  window.history.replaceState(null, '', '#diary');
+  render(<App/>);
+  await screen.findByRole('heading',{name:'Viewing diary'});
+  for (const date of ['2026-09-01','2026-09-05']) {
+    fireEvent.click(screen.getByRole('button',{name:'Add a viewing'}));
+    const form = within(screen.getByRole('form',{name:'Add a viewing'}));
+    fireEvent.change(form.getByLabelText('Film title'),{target:{value:'Perfect Days'}});
+    fireEvent.change(form.getByLabelText('Viewing date'),{target:{value:date}});
+    fireEvent.change(form.getByLabelText('Runtime in minutes'),{target:{value:'123'}});
+    fireEvent.change(form.getByLabelText('Rating'),{target:{value:'5'}});
+    fireEvent.change(form.getByLabelText('Personal review'),{target:{value:'A second look.'}});
+    fireEvent.click(form.getByRole('button',{name:'Save viewing'}));
+  }
+  expect(screen.getAllByRole('heading',{name:'Perfect Days'})).toHaveLength(2);
+  expect(screen.getAllByLabelText('Rating 5 of 5')).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button',{name:'Year in cinema'}));
+  const recap = within(screen.getByRole('region',{name:'Year in cinema'}));
+  expect(recap.getByLabelText('Sep 2 visits')).toBeInTheDocument();
+  expect(recap.getByText('4h 6m')).toBeInTheDocument();
+  fireEvent.change(recap.getByLabelText('Monthly price in euros'),{target:{value:'20'}});
+  fireEvent.change(recap.getByLabelText('Months paid in 2026'),{target:{value:'3'}});
+  expect(recap.getByText(/€\s*30\.00/)).toBeInTheDocument();
+});
+
+test('stores cinema and auditorium preferences and shows a feasible screening with its departure time', async () => {
+  service.getTheaters.mockResolvedValue([{name:'Amsterdam',theaters:[
+    {id:'eye',name:'Eye',city:'Amsterdam',address:'IJpromenade 1',website:'https://www.eyefilm.nl'},
+  ]}]);
+  const response = await service.getPopularMovies();
+  const film = response.results[0];
+  const future = {...film,showtimes:[{...film.showtimes[0],startDate:'2026-10-01T14:00:00Z',endDate:'2026-10-01T16:00:00Z'}]};
+  service.getPopularMovies.mockResolvedValue({...response,results:[future]});
+  render(<App/>);
+  await screen.findByRole('button',{name:'Perfect Days'});
+  fireEvent.click(screen.getByRole('button',{name:'Eye'}));
+  const profile = within(screen.getByRole('dialog',{name:'Eye'}));
+  expect(profile.getByText(/IJpromenade 1/)).toBeInTheDocument();
+  expect(profile.getByRole('link',{name:'Cinema website'})).toHaveAttribute('href','https://www.eyefilm.nl');
+  await profile.findByRole('button',{name:'Perfect Days'});
+  fireEvent.change(profile.getByLabelText('Journey from home (min)'),{target:{value:'25'}});
+  fireEvent.click(profile.getByLabelText('Preferred cinema'));
+  fireEvent.click(profile.getByRole('button',{name:'Add auditorium'}));
+  fireEvent.change(profile.getByLabelText('Room name'),{target:{value:'Cinema 1'}});
+  fireEvent.change(profile.getByLabelText('Seating notes'),{target:{value:'Middle of row G'}});
+  fireEvent.click(profile.getByRole('button',{name:'Save cinema preferences'}));
+  fireEvent.click(profile.getByRole('button',{name:'Close cinema profile'}));
+  expect(screen.getByText('Leave by 15:25')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'What can I watch right now?'}));
+  const watchNow = within(screen.getByRole('region',{name:'What can I watch right now?'}));
+  expect(await watchNow.findByText(/Leave by 15:25 · Preferred cinema/)).toBeInTheDocument();
+});

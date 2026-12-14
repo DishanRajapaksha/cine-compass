@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Menu } from 'lucide-react';
 
-export type Page = 'schedule'|'search'|'watchlist'|'lists'|'notifications'|'upcoming'|'now-showing';
+export type Page = 'schedule'|'search'|'watchlist'|'lists'|'notifications'|'upcoming'|'now-showing'|'diary';
 type Props = {page:Page;unreadNotifications?:number;onPage:(page:Page)=>void;onSettings:()=>void};
 export default function HeaderNavigation({page,unreadNotifications=0,onPage,onSettings}:Props) {
   const [open,setOpen] = useState(false);
@@ -38,12 +38,13 @@ export default function HeaderNavigation({page,unreadNotifications=0,onPage,onSe
       // Outside taps are handled by pointerdown; keyboard focus has a target.
       if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false);
     }}>
-      <button ref={trigger} className={`cc-menu-trigger${page === 'upcoming' || page === 'now-showing' || page === 'notifications' ? ' active' : ''}`} aria-label="More pages" aria-describedby={unreadNotifications > 0 ? unreadId : undefined} title="More pages" aria-haspopup="menu" aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(value => !value)} onKeyDown={event => {if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {event.preventDefault();setOpen(true);}}}><Menu size={21}/>{unreadNotifications > 0 && <span className="cc-notification-badge" aria-hidden="true">{Math.min(unreadNotifications,99)}{unreadNotifications > 99 ? '+' : ''}</span>}</button>
+      <button ref={trigger} className={`cc-menu-trigger${page === 'upcoming' || page === 'now-showing' || page === 'notifications' || page === 'diary' ? ' active' : ''}`} aria-label="More pages" aria-describedby={unreadNotifications > 0 ? unreadId : undefined} title="More pages" aria-haspopup="menu" aria-expanded={open} aria-controls={menuId} onClick={() => setOpen(value => !value)} onKeyDown={event => {if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {event.preventDefault();setOpen(true);}}}><Menu size={21}/>{unreadNotifications > 0 && <span className="cc-notification-badge" aria-hidden="true">{Math.min(unreadNotifications,99)}{unreadNotifications > 99 ? '+' : ''}</span>}</button>
       {unreadNotifications > 0 && <span className="sr-only" id={unreadId}>{unreadNotifications} unread notifications</span>}
       {open && <div id={menuId} ref={menu} className="cc-header-menu-panel" role="menu" aria-label="More pages" onKeyDown={menuKeyDown}>
         <button role="menuitem" aria-current={page === 'now-showing' ? 'page' : undefined} onClick={() => choose('now-showing')}>Now showing</button>
         <button role="menuitem" aria-current={page === 'upcoming' ? 'page' : undefined} onClick={() => choose('upcoming')}>Coming soon</button>
         <button role="menuitem" aria-current={page === 'notifications' ? 'page' : undefined} onClick={() => choose('notifications')}>Notifications{unreadNotifications > 0 && <span className="cc-count"> {unreadNotifications} unread</span>}</button>
+        <button role="menuitem" aria-current={page === 'diary' ? 'page' : undefined} onClick={() => choose('diary')}>Viewing diary</button>
         <button role="menuitem" aria-haspopup="dialog" onClick={() => {close();onSettings();}}>Settings</button>
       </div>}
     </div>

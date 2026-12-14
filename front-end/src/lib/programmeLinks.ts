@@ -3,7 +3,7 @@ import { MovieFilters } from '../types/Movie';
 import { isProgrammeDate, validFilters } from './programmeFilters';
 import { amsterdamDate, Screening } from './schedule';
 
-const pages: Page[] = ['schedule', 'search', 'watchlist', 'lists', 'notifications', 'upcoming', 'now-showing'];
+const pages: Page[] = ['schedule', 'search', 'watchlist', 'lists', 'notifications', 'upcoming', 'now-showing', 'diary'];
 
 export type ProgrammeLink = {
   page: Page;

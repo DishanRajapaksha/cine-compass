@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace CineCompass.Api.Cineville;
 
-internal sealed record Cinema(string Id, string Name, string City);
+internal sealed record Cinema(string Id, string Name, string City, string? Address = null, string? Website = null);
 internal sealed record City(string Name, Cinema[] Theaters);
 internal sealed record ProgrammeFilter(
     string? City = null, string[]? Cinemas = null, string[]? Languages = null,
