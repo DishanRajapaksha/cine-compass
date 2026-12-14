@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Film, Plus } from 'lucide-react';
-import { isBuiltInList, watchedListId, watchlistId } from '../lib/movieLists';
+import { hiddenListId, isBuiltInList, watchedListId, watchlistId } from '../lib/movieLists';
 import { formatDuration, languageName } from '../lib/schedule';
 import useMovieLists from '../lib/useMovieLists';
 import useWatchedPosters from '../lib/useWatchedPosters';
@@ -13,15 +13,16 @@ type Props = {
   store: ReturnType<typeof useMovieLists>;
   visibleWatchlist: SavedFilm[];
   isWatched: (film: SavedFilm) => boolean;
+  isHidden: (film: SavedFilm) => boolean;
   selectedId: string;
   onSelect: (id: string) => void;
   onBrowse: () => void;
   onWatchlist: () => void;
 };
 
-type FilmProps = {film: SavedFilm; removeLabel: string; onRemove: () => void; onPosterError?: (film: SavedFilm) => void};
+type FilmProps = {film: SavedFilm; removeLabel: string; onRemove: () => void; onMoveToHidden?: () => void; onPosterError?: (film: SavedFilm) => void};
 
-function ListFilm({film, removeLabel, onRemove, onPosterError}: FilmProps) {
+function ListFilm({film, removeLabel, onRemove, onMoveToHidden, onPosterError}: FilmProps) {
   const [failedPoster, setFailedPoster] = useState<string>();
   const metadata = [film.year, film.duration ? formatDuration(film.duration) : '', film.spokenLanguages?.map(languageName).join(', ')].filter(Boolean);
   return <li className="cc-list-film">
@@ -46,25 +47,28 @@ function ListFilm({film, removeLabel, onRemove, onPosterError}: FilmProps) {
     <div className="cc-list-film-actions">
       <MovieListAction film={film}/>
       <ScreeningReminder id={film.id} title={film.title} spokenLanguages={film.spokenLanguages} subtitleLanguages={film.availableSubtitles}/>
+      {onMoveToHidden && <button className="cc-text-button" aria-label={`Move ${film.title} to Hidden`} onClick={onMoveToHidden}>Move to Hidden</button>}
       <button className="cc-text-button" aria-label={`${removeLabel} ${film.title}`} onClick={onRemove}>{removeLabel}</button>
     </div>
   </li>;
 }
 
-export default function MovieLists({store, visibleWatchlist, isWatched, selectedId, onSelect, onBrowse, onWatchlist}: Props) {
+export default function MovieLists({store, visibleWatchlist, isWatched, isHidden, selectedId, onSelect, onBrowse, onWatchlist}: Props) {
   const [editing, setEditing] = useState<'create' | 'rename' | null>(null);
   const [name, setName] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const lists = store.lists.map(list => ({
     ...list,
-    visibleFilms: list.id === watchlistId ? visibleWatchlist :
-      list.hideWatched ? list.films.filter(film => !isWatched(film)) : list.films,
+    visibleFilms: list.id === watchlistId ? visibleWatchlist : isBuiltInList(list.id) ? list.films :
+      list.films.filter(film => !isHidden(film) && !(list.hideWatched && isWatched(film))),
   }));
   const selected = lists.find(list => list.id === selectedId) ?? lists[0];
   const films = selected.visibleFilms;
   const showingWatched = selected.id === watchedListId;
+  const showingHidden = selected.id === hiddenListId;
   const reportBrokenPoster = useWatchedPosters(showingWatched ? films : undefined, store.update);
-  const allWatched = selected.hideWatched && selected.films.length > 0 && films.length === 0;
+  const noVisibleFilms = selected.films.length > 0 && films.length === 0;
+  const allWatched = noVisibleFilms && selected.hideWatched && selected.films.every(isWatched);
   const chooseList = (id: string) => {
     onSelect(id);
     setEditing(null);
@@ -125,13 +129,14 @@ export default function MovieLists({store, visibleWatchlist, isWatched, selected
           <button className="cc-text-button" onClick={() => setConfirmDelete(false)}>Cancel</button>
         </div>}
         {films.length > 0 ? <ul className="cc-list-films">
-          {films.map(film => <ListFilm key={film.id} film={film} removeLabel={showingWatched ? 'Restore' : 'Remove'}
+          {films.map(film => <ListFilm key={film.id} film={film} removeLabel={showingWatched || showingHidden ? 'Restore' : 'Remove'}
+            onMoveToHidden={showingWatched ? () => store.moveWatchedToHidden(film) : undefined}
             onPosterError={showingWatched ? reportBrokenPoster : undefined}
             onRemove={() => store.removeFilm(selected.id, film.id)}/>)}
         </ul> : <div className="cc-empty">
           <Film size={28} aria-hidden="true"/>
-          <h4>{allWatched ? 'All films in this list are watched' : selected.id === watchedListId ? 'No watched films yet' : 'No films in this list yet'}</h4>
-          {!allWatched && <button className="cc-text-button" onClick={onBrowse}>Search for films</button>}
+          <h4>{allWatched ? 'All films in this list are watched' : noVisibleFilms ? 'No visible films in this list' : showingWatched ? 'No watched films yet' : showingHidden ? 'No hidden films yet' : 'No films in this list yet'}</h4>
+          {!noVisibleFilms && <button className="cc-text-button" onClick={onBrowse}>Search for films</button>}
         </div>}
       </section>
     </div>

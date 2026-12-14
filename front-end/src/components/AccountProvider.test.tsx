@@ -83,6 +83,7 @@ test('film watchlists sync to their owner and guest films return on sign-out',as
   const accountLists=JSON.stringify([
     {id:'watchlist',name:'Watchlist',films:JSON.parse(accountFilms)},
     {id:'watched',name:'Watched',films:[]},
+    {id:'hidden',name:'Hidden',films:[{id:'hidden-film',title:'Hidden Film',posterPath:''}]},
     {id:'custom',name:'Rewatch',films:JSON.parse(accountFilms),hideWatched:true}
   ]);
   localStorage.setItem('cinecompass_saved_films',guestFilms);
@@ -107,7 +108,8 @@ test('migrates legacy watched films for the account and its separate guest backu
   const accountFilms = JSON.stringify([{id:'account-film',title:'Account Film'}]);
   const migrated = (films: string) => JSON.stringify([
     {id:'watchlist',name:'Watchlist',films:[]},
-    {id:'watched',name:'Watched',films:JSON.parse(films).map((film: object) => ({...film,posterPath:''}))}
+    {id:'watched',name:'Watched',films:JSON.parse(films).map((film: object) => ({...film,posterPath:''}))},
+    {id:'hidden',name:'Hidden',films:[]},
   ]);
   localStorage.setItem('cinecompass_active_account','alice');
   localStorage.setItem('cinecompass_guest_settings',JSON.stringify({cinecompass_hidden_movies:guestFilms}));

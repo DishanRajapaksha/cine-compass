@@ -43,8 +43,10 @@ public sealed partial class ProgrammeTests
         using var bob = LinkedClient("bob");
         using var guest = factory.CreateClient();
         var catalog = await Call(alice, "list_movie_lists", new { });
-        var club = catalog.GetProperty("items")[2];
-        Assert.Equal("club", club.GetProperty("id").GetString());
+        var summaries = catalog.GetProperty("items").EnumerateArray().ToArray();
+        var club = Assert.Single(summaries, list => list.GetProperty("id").GetString() == "club");
+        var hidden = Assert.Single(summaries, list => list.GetProperty("id").GetString() == "hidden");
+        Assert.Equal("Hidden", hidden.GetProperty("name").GetString());
         Assert.True(club.GetProperty("hideWatched").GetBoolean());
         await AssertToolError(guest, "get_screening_reminders", new { });
         await AssertToolError(bob, "list_movies_in_list", new { listId = "club" });
@@ -93,6 +95,13 @@ public sealed partial class ProgrammeTests
         Assert.Empty(reminders.FilmFilters);
         Assert.Equal(new[] { ("film", 30, true), ("film", 7, false) }, reminders.FilmRules(values)
             .Select(rule => (rule.FilmId, rule.Filters.LookAheadDays, rule.Filters.MatchEitherLanguage)));
+
+        await Call(alice, "add_movie_to_lists", new { filmId = "film", listIds = new[] { "hidden" } });
+        Assert.Equal(1, (await Call(alice, "list_movies_in_list", new { listId = "hidden" })).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await Call(alice, "list_watchlist", new { })).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await Call(alice, "list_movies_in_list", new { listId = "club" })).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await Call(alice, "list_watched_movies", new { })).GetProperty("total").GetInt32());
+        Assert.Equal(0, (await Call(bob, "list_movies_in_list", new { listId = "hidden" })).GetProperty("total").GetInt32());
 
         HttpClient LinkedClient(string subject)
         {

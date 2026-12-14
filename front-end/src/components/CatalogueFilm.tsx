@@ -10,7 +10,7 @@ import MovieListAction from './MovieListAction';
 import ScreeningReminder from './ScreeningReminder';
 
 
-export type CatalogueProps = {films:SavedFilm[];isWatched:(movie:Movie)=>boolean;cities:City[];city:string|null;saved:SavedShowtime[];onToggleFilm:(movie:Movie)=>void;onMarkWatched:(movie:Movie)=>void;onSave:(screening:Screening)=>void;onPlan:(screening:Screening)=>void};
+export type CatalogueProps = {films:SavedFilm[];isWatched:(movie:Movie)=>boolean;isHidden:(movie:Movie)=>boolean;cities:City[];city:string|null;saved:SavedShowtime[];onToggleFilm:(movie:Movie)=>void;onMarkWatched:(movie:Movie)=>void;onSave:(screening:Screening)=>void;onPlan:(screening:Screening)=>void};
 export default function CatalogueFilm({movie,label,releaseLabel,...props}:CatalogueProps & {movie:Movie;label:string;releaseLabel?:string}) {
   const [showtimesOpen,setShowtimesOpen] = useState(false);
   const showtimesId = useId();

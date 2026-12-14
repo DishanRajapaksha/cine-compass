@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, ListPlus } from 'lucide-react';
 import { MovieList, SavedFilm } from '../types/Movie';
-import { isBuiltInList } from '../lib/movieLists';
+import { hiddenListId, isBuiltInList } from '../lib/movieLists';
 import './MovieListAction.css';
 
 export const MovieListsContext = createContext<{
@@ -35,7 +35,7 @@ export default function MovieListAction({film}: {film: SavedFilm}) {
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const lists = context?.lists.filter(list => !isBuiltInList(list.id));
+  const lists = context?.lists.filter(list => list.id === hiddenListId || !isBuiltInList(list.id));
 
   useLayoutEffect(() => {
     const button = trigger.current;

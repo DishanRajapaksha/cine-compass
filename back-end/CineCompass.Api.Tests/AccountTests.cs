@@ -149,7 +149,7 @@ public sealed partial class AccountTests
         Assert.False(values.TryGetProperty("cinecompass_saved_films", out _));
         using var lists = JsonDocument.Parse(values.GetProperty("cinecompass_movie_lists").GetString()!);
         Assert.Equal(oldClient["cinecompass_saved_films"], lists.RootElement[0].GetProperty("films").GetRawText());
-        Assert.Equal(custom, lists.RootElement[2].GetRawText());
+        Assert.Equal(custom, lists.RootElement.EnumerateArray().Single(list => list.GetProperty("id").GetString() == "club").GetRawText());
     }
 
     [Fact] public async Task Mutations_require_csrf_and_exact_origin()

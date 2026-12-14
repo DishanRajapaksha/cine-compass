@@ -32,7 +32,7 @@ export default function NowShowing(props:CatalogueProps) {
   },[city,retry]);
   const invalidRanges = invalidCatalogueRanges(ranges);
   const filtered = Boolean(query || hasCatalogueRanges(ranges));
-  const visible = sortCatalogue(filterCatalogue(movies.filter(movie => !props.isWatched(movie) && movie.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())),ranges),sort);
+  const visible = sortCatalogue(filterCatalogue(movies.filter(movie => !props.isWatched(movie) && !props.isHidden(movie) && movie.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())),ranges),sort);
   return <section className="cc-subpage" aria-label="Now showing films">
     <header className="cc-page-header"><div className="cc-page-title"><h2>Now showing</h2><span aria-live="polite">{loading ? 'Finding films…' : `${visible.length} film${visible.length === 1 ? '' : 's'}`}</span></div><CatalogueViewSwitch view={view} onChange={setView}/></header>
     <div className="cc-catalogue-filters cc-now-showing-filters">
@@ -44,6 +44,6 @@ export default function NowShowing(props:CatalogueProps) {
     <div aria-busy={loading}>
       {invalidRanges ? <div className="cc-empty" role="alert"><p>Minimum values must not exceed maximum values. Years and runtimes must be positive.</p></div> : loading ? <div className="cc-loading" role="status"><div/><p>Gathering films…</p></div> : error ? <div className="cc-empty" role="alert"><p>{error}</p><button className="cc-primary" onClick={() => setRetry(value => value+1)}>Try again</button></div> : !visible.length ? <div className="cc-empty"><h3>{filtered ? 'No films match these filters.' : 'No films have published screenings in this city for the next seven days.'}</h3>{filtered && <button className="cc-text-button" onClick={clearFilters}>Clear filters</button>}</div> : <div className={view === 'grid' ? 'cc-catalogue-grid' : undefined}>{visible.map(movie => view === 'grid' ? <CataloguePoster key={movie.id} movie={movie} label="Now showing" onOpen={() => setDetails(movie)}/> : <CatalogueFilm key={`${city}:${movie.id}`} {...props} city={city} movie={movie} label="Now showing"/>)}</div>}
     </div>
-    {details && <CatalogueDetails {...props} city={city} movie={details} onClose={() => setDetails(null)}/>}
+    {details && !props.isHidden(details) && <CatalogueDetails {...props} city={city} movie={details} onClose={() => setDetails(null)}/>}
   </section>;
 }

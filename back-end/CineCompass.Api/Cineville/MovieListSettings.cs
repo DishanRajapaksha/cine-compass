@@ -9,6 +9,7 @@ internal static class MovieListSettings
     public const string Key = "cinecompass_movie_lists";
     public const string WatchlistId = "watchlist";
     public const string WatchedId = "watched";
+    public const string HiddenId = "hidden";
     public const string LegacyWatchlist = "cinecompass_saved_films";
     public const string LegacyWatched = "cinecompass_watched_movies";
     public const string LegacyHidden = "cinecompass_hidden_movies";
@@ -45,13 +46,17 @@ internal static class MovieListSettings
     {
         var hasLegacy = settings.ContainsKey(LegacyWatchlist) || settings.ContainsKey(LegacyWatched) || settings.ContainsKey(LegacyHidden);
         var hasLists = settings.ContainsKey(Key);
-        // An older web client can update the built-ins without removing custom lists.
-        var prior = !hasLists && previous is not null ? Array(Parse(previous)[Key]) : null;
+        var submitted = Array(settings[Key]);
+        // Older clients may omit Hidden, and legacy clients may omit the entire list array.
+        var prior = previous is not null && (submitted is null || Find(submitted, HiddenId) is null)
+            ? Array(Parse(previous)[Key]) : null;
         if (!hasLists && !hasLegacy && prior is null && !settings.ContainsKey(SavedShowtimes)) return;
 
-        var lists = Array(settings[Key]) ?? prior ?? new JsonArray();
+        var lists = submitted ?? prior ?? new JsonArray();
         var watchlist = Find(lists, WatchlistId)?.DeepClone().AsObject() ?? NewList(WatchlistId, "Watchlist");
         var watched = Find(lists, WatchedId)?.DeepClone().AsObject() ?? NewList(WatchedId, "Watched");
+        var hidden = (Find(lists, HiddenId) ?? (prior is null ? null : Find(prior, HiddenId)))?.DeepClone().AsObject()
+            ?? NewList(HiddenId, "Hidden");
         if (!hasLists)
         {
             if (settings.ContainsKey(LegacyWatchlist)) watchlist["films"] = LegacyFilms(settings[LegacyWatchlist]);
@@ -62,16 +67,18 @@ internal static class MovieListSettings
         }
         watchlist["name"] = "Watchlist";
         watched["name"] = "Watched";
+        hidden["name"] = "Hidden";
         watchlist.Remove("hideWatched");
         watched.Remove("hideWatched");
-        var normalized = new JsonArray(watchlist, watched);
-        foreach (var list in lists.OfType<JsonObject>().Where(list => Text(list["id"]) is not (WatchlistId or WatchedId)))
+        hidden.Remove("hideWatched");
+        var normalized = new JsonArray(watchlist, watched, hidden);
+        foreach (var list in lists.OfType<JsonObject>().Where(list => Text(list["id"]) is not (WatchlistId or WatchedId or HiddenId)))
             normalized.Add(list.DeepClone());
         Save(settings, normalized);
     }
 
     public static JsonArray Read(JsonObject settings) =>
-        Array(settings[Key]) ?? new JsonArray(NewList(WatchlistId, "Watchlist"), NewList(WatchedId, "Watched"));
+        Array(settings[Key]) ?? new JsonArray(NewList(WatchlistId, "Watchlist"), NewList(WatchedId, "Watched"), NewList(HiddenId, "Hidden"));
 
     public static JsonArray Films(JsonArray lists, string id) => Find(lists, id)!["films"]!.AsArray();
 

@@ -43,6 +43,8 @@ export default function FilmSearch(props: CatalogueProps) {
     }
   }
 
+  const visible = movies.filter(movie => !props.isHidden(movie));
+
   return <section className="cc-subpage cc-film-search" aria-labelledby="film-search-heading">
     <header className="cc-page-header"><h2 id="film-search-heading">Search films</h2></header>
     <form className="cc-film-search-form" role="search" onSubmit={event => {
@@ -58,11 +60,11 @@ export default function FilmSearch(props: CatalogueProps) {
       <button type="submit" className="cc-primary" disabled={!input.trim()}>Search</button>
     </form>
     <div role="status" className="cc-programme-count">
-      {loading ? 'Searching Cineville…' : !query || failed ? '' : movies.length
-        ? `Showing ${movies.length} film${movies.length === 1 ? '' : 's'} for “${query}”`
+      {loading ? 'Searching Cineville…' : !query || failed ? '' : visible.length
+        ? `Showing ${visible.length} film${visible.length === 1 ? '' : 's'} for “${query}”`
         : nextCursor ? 'More results are available.' : `No films found for “${query}”.`}
     </div>
-    {movies.map(movie => <CatalogueFilm key={movie.id} {...props} movie={movie} label="Search result"/>)}
+    {visible.map(movie => <CatalogueFilm key={movie.id} {...props} movie={movie} label="Search result"/>)}
     {failed && <div className="cc-error" role="alert">
       {nextCursor ? 'More results could not be loaded.' : 'Film search could not be loaded.'}{' '}
       <button className="cc-text-button" onClick={() => void search(query, nextCursor ?? undefined)}>Try again</button>

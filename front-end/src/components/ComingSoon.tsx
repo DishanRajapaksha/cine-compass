@@ -44,7 +44,7 @@ export default function ComingSoon(props:CatalogueProps) {
   },[retry]);
   const invalidRanges = invalidCatalogueRanges(ranges);
   const filtered = Boolean(query || hasCatalogueRanges(ranges));
-  const visible = sortCatalogue(filterCatalogue(movies.filter(movie => !props.isWatched(movie) && movie.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())),ranges),sort);
+  const visible = sortCatalogue(filterCatalogue(movies.filter(movie => !props.isWatched(movie) && !props.isHidden(movie) && movie.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())),ranges),sort);
   const weeks = new Map<string,Movie[]>();
   for (const movie of visible) {
     const week = releaseWeek(movie.release_date);
@@ -60,6 +60,6 @@ export default function ComingSoon(props:CatalogueProps) {
     <div aria-busy={loading}>
       {invalidRanges ? <div className="cc-empty" role="alert"><p>Minimum values must not exceed maximum values. Years and runtimes must be positive.</p></div> : loading ? <div className="cc-loading" role="status"><div/><p>Gathering upcoming films…</p></div> : error ? <div className="cc-empty" role="alert"><p>{error}</p><button className="cc-primary" onClick={() => setRetry(value => value+1)}>Try again</button></div> : !visible.length ? <div className="cc-empty"><h3>{filtered ? 'No upcoming films match these filters.' : 'No upcoming films to show yet.'}</h3>{filtered && <button className="cc-text-button" onClick={clearFilters}>Clear filters</button>}</div> : Array.from(weeks).sort(([a],[b]) => a.localeCompare(b)*(sort === 'release-desc' ? -1 : 1)).map(([week,films]) => <ReleaseWeekSection key={week} {...props} week={week} movies={films} view={view} onOpen={setDetails}/>)}
     </div>
-    {details && <CatalogueDetails {...props} movie={details} releaseLabel={`Expected ${dateLabel(details.release_date)} ${details.release_date.slice(0,4)}`} onClose={() => setDetails(null)}/>}
+    {details && !props.isHidden(details) && <CatalogueDetails {...props} movie={details} releaseLabel={`Expected ${dateLabel(details.release_date)} ${details.release_date.slice(0,4)}`} onClose={() => setDetails(null)}/>}
   </section>;
 }

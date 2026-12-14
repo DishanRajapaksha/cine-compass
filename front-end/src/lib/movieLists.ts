@@ -3,9 +3,10 @@ import { Movie, MovieList, SavedFilm } from '../types/Movie';
 export const movieListsKey = 'cinecompass_movie_lists';
 export const watchlistId = 'watchlist';
 export const watchedListId = 'watched';
+export const hiddenListId = 'hidden';
 export const legacyListKeys = ['cinecompass_saved_films', 'cinecompass_watched_movies', 'cinecompass_hidden_movies'] as const;
 export function isBuiltInList(id: string) {
-  return id === watchlistId || id === watchedListId;
+  return id === watchlistId || id === watchedListId || id === hiddenListId;
 }
 
 export function savedFilm(movie: Movie): SavedFilm {
@@ -74,6 +75,7 @@ export function readMovieLists(values: Record<string, string>): MovieList[] {
   return [
     {id: watchlistId, name: 'Watchlist', films: watchlist},
     {id: watchedListId, name: 'Watched', films: watched},
+    {id: hiddenListId, name: 'Hidden', films: lists.get(hiddenListId)?.films ?? []},
     ...Array.from(lists.values()).filter(list => !isBuiltInList(list.id)),
   ];
 }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { MovieList, SavedFilm } from '../types/Movie';
 import { setPreference, snapshot } from './accountStorage';
-import { isBuiltInList, legacyListKeys, movieListsKey, readMovieLists } from './movieLists';
+import { hiddenListId, isBuiltInList, legacyListKeys, movieListsKey, readMovieLists, watchedListId } from './movieLists';
+import { createWatchedMovieMatcher } from './watchedMovies';
 
 export default function useMovieLists() {
   const [lists, setLists] = useState(() => {
@@ -49,6 +50,11 @@ export default function useMovieLists() {
     lists, error, update, changeFilms, removeFilm,
     toggleFilm: (id: string, film: SavedFilm) => changeFilms(id, films =>
       films.some(existing => existing.id === film.id) ? films.filter(existing => existing.id !== film.id) : [...films, film]),
+    moveWatchedToHidden: (film: SavedFilm) => update(current => current.map(list => {
+      if (list.id === watchedListId) return {...list, films: list.films.filter(entry => entry.id !== film.id)};
+      if (list.id === hiddenListId && !createWatchedMovieMatcher(list.films)(film)) return {...list, films: [...list.films, film]};
+      return list;
+    })),
     create: (name: string) => {
       const id = window.crypto.randomUUID();
       return update(current => [...current, {id, name, films: []}]) ? id : undefined;

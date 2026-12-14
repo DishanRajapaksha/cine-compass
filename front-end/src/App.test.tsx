@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import App from './App';
 import { movieService } from './services/movieService';
 import { getCurrentDateInAmsterdam, getCurrentTimeInAmsterdam } from './lib/utils';
-import { movieListsKey, watchedListId, watchlistId } from './lib/movieLists';
+import { hiddenListId, movieListsKey, watchedListId, watchlistId } from './lib/movieLists';
 import { MovieList } from './types/Movie';
 import * as dateUtils from './lib/utils';
 jest.mock('./services/movieService');
@@ -731,7 +731,7 @@ test('manages independent custom list membership for watched catalogue films', a
   expect(picker.queryByText('Perfect Days')).not.toBeInTheDocument();
   const rewatch = picker.getByRole('checkbox',{name:'Rewatch'});
   const club = picker.getByRole('checkbox',{name:'Film club'});
-  expect(rewatch).toHaveFocus();
+  expect(picker.getByRole('checkbox',{name:'Hidden'})).toHaveFocus();
   fireEvent.click(rewatch);
   fireEvent.click(club);
   expect(rewatch).toBeChecked();
@@ -770,6 +770,64 @@ test('manages independent custom list membership for watched catalogue films', a
   fireEvent.click(screen.getByRole('button',{name:'Watched 1'}));
   fireEvent.click(screen.getByRole('button',{name:'Restore Perfect Days'}));
   expect(within(screen.getByRole('navigation',{name:'Movie lists'})).getByRole('button',{name:'Watchlist 1'})).toBeInTheDocument();
+});
+
+test('hides films across browsing views and restores their existing memberships', async () => {
+  const movie = (await service.getPopularMovies()).results[0];
+  const savedMovie = {id:movie.id,title:movie.title,year:movie.releaseYear,posterPath:movie.poster_path};
+  const watchedMovie = {id:'old-id',title:'An Unwanted Film',posterPath:''};
+  localStorage.setItem(movieListsKey, JSON.stringify([
+    {id:watchlistId,name:'Watchlist',films:[savedMovie]},
+    {id:watchedListId,name:'Watched',films:[watchedMovie]},
+    {id:'club',name:'Film club',films:[savedMovie]},
+  ]));
+  service.searchFilms.mockResolvedValue({results:[movie],nextCursor:null});
+  service.getNowShowingMovies.mockResolvedValue([movie]);
+  service.getUpcomingMovies.mockResolvedValue([{...movie, release_date:'2099-10-22'}]);
+  render(<App/>);
+  const nav = () => within(screen.getByRole('navigation',{name:'Main navigation'}));
+  const chooseList = (name: string) => fireEvent.click(within(screen.getByRole('navigation',{name:'Movie lists'})).getByRole('button',{name}));
+  const morePage = (name: string) => {
+    fireEvent.click(nav().getByRole('button',{name:'More pages'}));
+    fireEvent.click(screen.getByRole('menuitem',{name}));
+  };
+  await screen.findByRole('button',{name:movie.title});
+  fireEvent.click(nav().getByRole('button',{name:'Lists'}));
+  chooseList('Watched 1');
+  fireEvent.click(screen.getByRole('button',{name:'Move An Unwanted Film to Hidden'}));
+  expect(storedFilms(watchedListId)).toEqual([]);
+  expect(storedFilms(hiddenListId)).toEqual([watchedMovie]);
+
+  fireEvent.click(nav().getByRole('button',{name:'Search'}));
+  fireEvent.change(screen.getByRole('searchbox',{name:'Film title'}),{target:{value:movie.title}});
+  fireEvent.submit(screen.getByRole('search'));
+  const result = within(await screen.findByRole('article',{name:`Search result ${movie.title}`}));
+  fireEvent.click(result.getByRole('button',{name:`Add to list: ${movie.title}`}));
+  fireEvent.click(result.getByRole('checkbox',{name:'Hidden'}));
+  expect(screen.queryByRole('article',{name:`Search result ${movie.title}`})).not.toBeInTheDocument();
+  expect(storedFilms(watchedListId)).toEqual([]);
+  expect(storedFilms(watchlistId)).toMatchObject([savedMovie]);
+  expect(storedFilms('club')).toEqual([savedMovie]);
+
+  fireEvent.click(nav().getByRole('button',{name:'Schedule'}));
+  await screen.findByText('No screenings in this window.');
+  fireEvent.click(nav().getByRole('button',{name:'Watchlist'}));
+  expect(screen.getByRole('tab',{name:'Movies 0'})).toBeInTheDocument();
+  morePage('Now showing');
+  await screen.findByText('0 films');
+  expect(screen.queryByRole('article',{name:`Now showing ${movie.title}`})).not.toBeInTheDocument();
+  morePage('Coming soon');
+  await screen.findByText('0 films');
+  expect(screen.queryByRole('article',{name:`Upcoming ${movie.title}`})).not.toBeInTheDocument();
+
+  fireEvent.click(nav().getByRole('button',{name:'Lists'}));
+  chooseList('Film club 0');
+  expect(screen.getByText('No visible films in this list')).toBeInTheDocument();
+  chooseList('Hidden 2');
+  fireEvent.click(screen.getByRole('button',{name:`Restore ${movie.title}`}));
+  chooseList('Film club 1');
+  expect(screen.getByRole('heading',{name:movie.title})).toBeInTheDocument();
+  expect(storedFilms(hiddenListId)).toEqual([watchedMovie]);
 });
 
 test('recovers missing and broken Watched posters while retaining the original entries', async () => {

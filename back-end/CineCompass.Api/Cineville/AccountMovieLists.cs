@@ -18,10 +18,12 @@ internal static class AccountMovieLists
         var lists = MovieListSettings.Read(MovieListSettings.Parse(json));
         var list = RequireList(lists, id);
         var movies = list["films"]!.AsArray().Select(Movie).ToArray();
-        if (!HidesWatched(list, id!)) return movies;
+        if (id is MovieListSettings.WatchedId or MovieListSettings.HiddenId) return movies;
 
-        var watched = MovieListSettings.Films(lists, MovieListSettings.WatchedId).Select(Movie);
-        return new WatchedMovieMatcher(watched).Visible(movies);
+        var excluded = MovieListSettings.Films(lists, MovieListSettings.HiddenId).Select(Movie);
+        if (HidesWatched(list, id!))
+            excluded = excluded.Concat(MovieListSettings.Films(lists, MovieListSettings.WatchedId).Select(Movie));
+        return new WatchedMovieMatcher(excluded).Visible(movies);
     }
 
     public static Task<MovieListsChange> Add(AppDbContext db, string owner, string[] ids, Film film, CancellationToken ct)
