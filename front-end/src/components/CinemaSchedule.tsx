@@ -6,7 +6,7 @@ import NotificationsPage from './NotificationsPage';
 import { createWatchedMovieMatcher } from '../lib/watchedMovies';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronDown, SlidersHorizontal, Sparkle, X } from 'lucide-react';
-import { City, Movie, MovieFilters, SavedFilm, SavedShowtime } from '../types/Movie';
+import { City, Movie, MovieFilters, ReservationState, SavedFilm, SavedShowtime } from '../types/Movie';
 import { movieService } from '../services/movieService';
 import { getCurrentDateInAmsterdam, getCurrentTimeInAmsterdam, normalizeLanguageCode, normalizeLanguageCodes } from '../lib/utils';
 import { amsterdamDate, dateLabel, defaultLanguageFilters, filterScreenings, publishedScreeningCounts, readStorage, Screening, shiftDate, writeStorage } from '../lib/schedule';
@@ -232,6 +232,9 @@ export default function CinemaSchedule() {
   const reset = () => { setFilters(defaults()); setQuery(''); setSelected(null); setDoubleBills(false); };
   const chooseDate = (date: string) => setFilters(f => ({...f,startDate:date,endDate:date,startTime:date === getCurrentDateInAmsterdam() ? getCurrentTimeInAmsterdam() : '00:00',endTime:'23:59'}));
   const toggleFilm = (movie: Movie) => movieLists.toggleFilm(watchlistId, savedFilm(movie));
+  const updateReservation = (id: string, reservationState: ReservationState) => {
+    setSaved(current => current.map(screening => screening.showtimeId === id ? {...screening, reservationState} : screening));
+  };
   const removeSaved = (id: string) => {
     const removed = saved.find(item => item.showtimeId === id);
     if (!removed) return;
@@ -279,7 +282,7 @@ export default function CinemaSchedule() {
     {reminders.error && <p className="cc-error" role="alert">{reminders.error}</p>}
     {link.listId && !lists.some(list => list.id === link.listId) && <p className="cc-error" role="status">This list is unavailable in your current account.</p>}
     {movieLists.error && <p className="cc-error" role="alert">{movieLists.error}</p>}
-    {page === 'watchlist' && <SavedFilms films={visibleFilms} onRemoveFilm={id => removeFilm(watchlistId, id)} saved={visibleSaved} onMarkWatched={markWatched} cities={cities} city={filters.selectedCity} onRemove={removeSaved} onSave={toggleSave} onPlan={planScreening} onBrowse={() => setPage('schedule')}/>}
+    {page === 'watchlist' && <SavedFilms films={visibleFilms} onRemoveFilm={id => removeFilm(watchlistId, id)} saved={visibleSaved} onMarkWatched={markWatched} cities={cities} city={filters.selectedCity} onRemove={removeSaved} onReservationChange={updateReservation} onSave={toggleSave} onPlan={planScreening} onBrowse={() => setPage('schedule')}/>}
     {page === 'notifications' && <NotificationsPage enabled={reminders.enabled} unread={notifications.unread} refreshCount={notifications.refresh}/>}
     {page === 'lists' && <MovieLists store={movieLists} visibleWatchlist={visibleFilms} isWatched={isWatchedMovie} isHidden={isHiddenMovie} selectedId={selectedListId} onSelect={setSelectedListId} onBrowse={() => setPage('search')} onWatchlist={() => setPage('watchlist')}/>}
     {visited.has('search') && <div hidden={page !== 'search'}><FilmSearch {...catalogueProps}/></div>}
@@ -358,9 +361,9 @@ export default function CinemaSchedule() {
     {linkedFilm && <FilmDetails key={linkedFilm.movie.id} movie={linkedFilm.movie} screening={linkedFilm.screening}
       releaseLabel={linkedMissing ? 'The linked screening is no longer available' : undefined}
       initialShowtimesOpen={linkedMissing || !linkedFilm.screening} cities={cities} city={filters.selectedCity} saved={saved}
-      filmSaved={watchlistMovieIds.has(linkedFilm.movie.id)} onToggleFilm={() => toggleFilm(linkedFilm.movie)}
+      onReservationChange={updateReservation} filmSaved={watchlistMovieIds.has(linkedFilm.movie.id)} onToggleFilm={() => toggleFilm(linkedFilm.movie)}
       onSave={toggleSave} onPlan={planScreening} onClose={() => navigate({page, filters:link.filters, query:link.query}, true)}
       onMarkWatched={() => {markWatched(savedFilm(linkedFilm.movie));navigate({page}, true);}}/>}
-    {details && !linkedFilm && !isHiddenMovie(details.movie) && <FilmDetails initialShowtimesOpen={alternatives} alternatives={alternatives} movie={details.movie} filmSaved={watchlistMovieIds.has(details.movie.id)} onToggleFilm={() => toggleFilm(details.movie)} screening={details} cities={cities} city={filters.selectedCity} saved={saved} onSave={toggleSave} onPlan={planScreening} onClose={() => setDetails(null)} onMarkWatched={() => markWatched(savedFilm(details.movie))}/>}
+    {details && !linkedFilm && !isHiddenMovie(details.movie) && <FilmDetails initialShowtimesOpen={alternatives} alternatives={alternatives} movie={details.movie} onReservationChange={updateReservation} filmSaved={watchlistMovieIds.has(details.movie.id)} onToggleFilm={() => toggleFilm(details.movie)} screening={details} cities={cities} city={filters.selectedCity} saved={saved} onSave={toggleSave} onPlan={planScreening} onClose={() => setDetails(null)} onMarkWatched={() => markWatched(savedFilm(details.movie))}/>}
   </div></MovieListsContext.Provider></ScreeningRemindersContext.Provider>;
 }

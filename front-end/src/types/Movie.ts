@@ -64,7 +64,10 @@ export interface WatchedMovie {
   year?: number;
 }
 
+export type ReservationState = 'saved' | 'reserved' | 'confirmed' | 'cancelled';
+
 export interface SavedShowtime {
+  reservationState?: ReservationState;
   movieId: string;
   movieTitle: string;
   posterPath: string;

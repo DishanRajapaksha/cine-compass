@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
-import { City, Movie, SavedShowtime } from '../types/Movie';
+import { City, Movie, ReservationState, SavedShowtime } from '../types/Movie';
 import { formatDuration, amsterdamDate, dateLabel, languageName, screeningTime, Screening } from '../lib/schedule';
 import FilmDescription from './FilmDescription';
 import FilmShowtimes from './FilmShowtimes';
@@ -12,14 +12,17 @@ import { PlanDirection } from '../lib/eveningPlanner';
 import { recordFilmView } from '../lib/recentFilms';
 import { detailsHref } from '../lib/programmeLinks';
 import CopyProgrammeLink from './CopyProgrammeLink';
+import CinemaDirections from './CinemaDirections';
+import ReservationStatus from './ReservationStatus';
 
-export default function FilmDetails({ movie, releaseLabel, initialShowtimesOpen = false, alternatives = false, screening, cities, city, saved, onSave, onPlan, onClose, onMarkWatched, filmSaved, onToggleFilm }: { filmSaved: boolean; onToggleFilm: () => void; onMarkWatched: () => void; movie:Movie;releaseLabel?:string;initialShowtimesOpen?:boolean;alternatives?:boolean;screening?: Screening; cities: City[]; city: string | null; saved: SavedShowtime[]; onSave: (screening: Screening) => void; onPlan: (screening: Screening, direction?: PlanDirection) => void; onClose: () => void }) {
+export default function FilmDetails({ movie, releaseLabel, initialShowtimesOpen = false, alternatives = false, screening, cities, city, saved, onSave, onPlan, onReservationChange, onClose, onMarkWatched, filmSaved, onToggleFilm }: { filmSaved: boolean; onToggleFilm: () => void; onMarkWatched: () => void; movie:Movie;releaseLabel?:string;initialShowtimesOpen?:boolean;alternatives?:boolean;screening?: Screening; cities: City[]; city: string | null; saved: SavedShowtime[]; onSave: (screening: Screening) => void; onPlan: (screening: Screening, direction?: PlanDirection) => void; onReservationChange?: (id: string, status: ReservationState) => void; onClose: () => void }) {
   useEffect(() => recordFilmView(movie), [movie]);
   const showtime = screening?.showtime;
   const [showtimesOpen, setShowtimesOpen] = useState(initialShowtimesOpen);
   const [posterFailed, setPosterFailed] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const isSaved = saved.some(s => s.showtimeId === showtime?.id);
+  const savedScreening = saved.find(s => s.showtimeId === showtime?.id);
+  const isSaved = Boolean(savedScreening);
   useEffect(() => { const el = dialog.current; el?.showModal(); return () => el?.close(); }, []);
   return <dialog ref={dialog} className={`cc-dialog cc-film-dialog ${showtimesOpen ? "cc-dialog-showtimes" : ""}`} onCancel={onClose} onClick={e => { if(e.target === e.currentTarget) onClose(); }} aria-labelledby="cc-detail-title">
     <button className="cc-dialog-close" aria-label="Close film details" title="Close film details" onClick={onClose}><X size={22}/></button>
@@ -43,6 +46,8 @@ export default function FilmDetails({ movie, releaseLabel, initialShowtimesOpen 
     {screening && showtime && <section className="cc-detail-screening" aria-label="Selected screening">
       <div className="cc-detail-screening-info"><span className="cc-detail-eyebrow">Your screening · {dateLabel(amsterdamDate(showtime.startDate))}</span><div className="cc-detail-screening-line"><strong>{screeningTime(showtime.startDate)} – {screeningTime(showtime.endDate)}</strong><span>{showtime.theaterName} <small>{showtime.theaterCity}</small></span></div></div>
       <div className="cc-detail-actions"><button className="cc-primary" onClick={() => onPlan(screening)}>Plan after <ArrowRight size={16}/></button><button className="cc-text-button" onClick={() => onPlan(screening, 'before')}>Plan before</button><button className="cc-text-button" aria-pressed={isSaved} onClick={() => onSave(screening)}>{isSaved ? 'Remove saved screening' : 'Save'}</button>{showtime.ticketingUrl && <a className="cc-text-button" href={showtime.ticketingUrl} target="_blank" rel="noopener noreferrer">Tickets ↗</a>}</div>
+      <CinemaDirections name={showtime.theaterName} city={showtime.theaterCity}/>
+      {savedScreening && onReservationChange && <ReservationStatus screening={savedScreening} onChange={onReservationChange}/>}
       <CopyProgrammeLink href={detailsHref(movie.id, screening)} label="Copy screening link"/>
     </section>}
     {!alternatives && <div className="cc-detail-showtimes-toggle"><button className="cc-text-button" aria-expanded={showtimesOpen} onClick={() => setShowtimesOpen(v => !v)}>{showtimesOpen ? 'Hide all showtimes' : 'All showtimes for this film'} <span aria-hidden="true">{showtimesOpen ? '−' : '+'}</span></button></div>}

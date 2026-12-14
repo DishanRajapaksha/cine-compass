@@ -1034,3 +1034,22 @@ test('restores the scroll position and search results when returning to a page',
     Object.defineProperty(window, 'scrollY', descriptor);
   }
 });
+
+test('keeps reservation status across reload and provides directions to the saved cinema', async () => {
+  const app = render(<App/>);
+  await screen.findByRole('button',{name:'Perfect Days'});
+  fireEvent.click(screen.getByRole('button',{name:'Save Perfect Days at 23:58'}));
+  fireEvent.click(screen.getByRole('button',{name:'Watchlist'}));
+  fireEvent.click(screen.getByRole('tab',{name:'Saved showtimes 1'}));
+  const screening = within(screen.getByRole('article',{name:'Saved screening for Perfect Days at 23:58'}));
+  expect(screening.getByLabelText('Reservation status')).toHaveValue('saved');
+  fireEvent.change(screening.getByLabelText('Reservation status'),{target:{value:'confirmed'}});
+  const apple = new URL(screening.getByRole('link',{name:'Apple Maps'}).getAttribute('href')!);
+  expect(apple.searchParams.get('destination')).toBe('Eye, Amsterdam');
+  const transit = new URL(screening.getByRole('link',{name:'Public transport'}).getAttribute('href')!);
+  expect(transit.searchParams.get('travelmode')).toBe('transit');
+  app.unmount();
+  render(<App/>);
+  fireEvent.click(screen.getByRole('tab',{name:'Saved showtimes 1'}));
+  expect(screen.getByLabelText('Reservation status')).toHaveValue('confirmed');
+});

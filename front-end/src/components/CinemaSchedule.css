@@ -552,3 +552,9 @@
   display: flex; align-items: center; gap: 15px; padding: 8px 14px; background: var(--paper);
   border: 1px solid var(--rule); box-shadow: 0 4px 12px #29231f24; }
 .cc-app .cc-undo button { min-height: 32px; }
+
+.cc-cinema-directions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
+.cc-cinema-directions a { color: var(--wine); font-size: 12px; text-decoration: underline; }
+.cc-reservation-status { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+.cc-reservation-status select { max-width: 100%; border: 1px solid var(--rule); border-radius: 3px; background: var(--paper); padding: 4px 6px; }
+.cc-detail-screening { flex-wrap: wrap; }
