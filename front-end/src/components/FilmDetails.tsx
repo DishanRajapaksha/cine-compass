@@ -8,8 +8,9 @@ import { savedFilm } from '../lib/movieLists';
 import MovieListAction from './MovieListAction';
 import ScreeningReminder from './ScreeningReminder';
 import ImdbLink from './ImdbLink';
+import { PlanDirection } from '../lib/eveningPlanner';
 
-export default function FilmDetails({ movie, releaseLabel, initialShowtimesOpen = false, alternatives = false, screening, cities, city, saved, onSave, onPlan, onClose, onMarkWatched, filmSaved, onToggleFilm }: { filmSaved: boolean; onToggleFilm: () => void; onMarkWatched: () => void; movie:Movie;releaseLabel?:string;initialShowtimesOpen?:boolean;alternatives?:boolean;screening?: Screening; cities: City[]; city: string | null; saved: SavedShowtime[]; onSave: (screening: Screening) => void; onPlan: (screening: Screening) => void; onClose: () => void }) {
+export default function FilmDetails({ movie, releaseLabel, initialShowtimesOpen = false, alternatives = false, screening, cities, city, saved, onSave, onPlan, onClose, onMarkWatched, filmSaved, onToggleFilm }: { filmSaved: boolean; onToggleFilm: () => void; onMarkWatched: () => void; movie:Movie;releaseLabel?:string;initialShowtimesOpen?:boolean;alternatives?:boolean;screening?: Screening; cities: City[]; city: string | null; saved: SavedShowtime[]; onSave: (screening: Screening) => void; onPlan: (screening: Screening, direction?: PlanDirection) => void; onClose: () => void }) {
   const showtime = screening?.showtime;
   const [showtimesOpen, setShowtimesOpen] = useState(initialShowtimesOpen);
   const [posterFailed, setPosterFailed] = useState(false);
@@ -36,7 +37,7 @@ export default function FilmDetails({ movie, releaseLabel, initialShowtimesOpen 
     </div>
     {screening && showtime && <section className="cc-detail-screening" aria-label="Selected screening">
       <div className="cc-detail-screening-info"><span className="cc-detail-eyebrow">Your screening · {dateLabel(amsterdamDate(showtime.startDate))}</span><div className="cc-detail-screening-line"><strong>{screeningTime(showtime.startDate)} – {screeningTime(showtime.endDate)}</strong><span>{showtime.theaterName} <small>{showtime.theaterCity}</small></span></div></div>
-      <div className="cc-detail-actions"><button className="cc-primary" onClick={() => onPlan(screening)}>Plan after <ArrowRight size={16}/></button><button className="cc-text-button" aria-pressed={isSaved} onClick={() => onSave(screening)}>{isSaved ? 'Remove saved screening' : 'Save'}</button>{showtime.ticketingUrl && <a className="cc-text-button" href={showtime.ticketingUrl} target="_blank" rel="noopener noreferrer">Tickets ↗</a>}</div>
+      <div className="cc-detail-actions"><button className="cc-primary" onClick={() => onPlan(screening)}>Plan after <ArrowRight size={16}/></button><button className="cc-text-button" onClick={() => onPlan(screening, 'before')}>Plan before</button><button className="cc-text-button" aria-pressed={isSaved} onClick={() => onSave(screening)}>{isSaved ? 'Remove saved screening' : 'Save'}</button>{showtime.ticketingUrl && <a className="cc-text-button" href={showtime.ticketingUrl} target="_blank" rel="noopener noreferrer">Tickets ↗</a>}</div>
     </section>}
     {!alternatives && <div className="cc-detail-showtimes-toggle"><button className="cc-text-button" aria-expanded={showtimesOpen} onClick={() => setShowtimesOpen(v => !v)}>{showtimesOpen ? 'Hide all showtimes' : 'All showtimes for this film'} <span aria-hidden="true">{showtimesOpen ? '−' : '+'}</span></button></div>}
     {showtimesOpen && <FilmShowtimes alternativeTo={alternatives ? showtime : undefined} movieId={movie.id} movieTitle={movie.title} cities={cities} initialCity={city} saved={saved} onSave={onSave} onPlan={onPlan}/>}

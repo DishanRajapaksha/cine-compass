@@ -9,7 +9,7 @@ import { ArrowLeft, ArrowRight, ChevronDown, SlidersHorizontal, Sparkle, X } fro
 import { City, Movie, MovieFilters, SavedFilm, SavedShowtime } from '../types/Movie';
 import { movieService } from '../services/movieService';
 import { getCurrentDateInAmsterdam, getCurrentTimeInAmsterdam, normalizeLanguageCode, normalizeLanguageCodes } from '../lib/utils';
-import { amsterdamDate, dateLabel, defaultLanguageFilters, filterScreenings, publishedScreeningCounts, readStorage, screeningTime, Screening, shiftDate, writeStorage } from '../lib/schedule';
+import { amsterdamDate, dateLabel, defaultLanguageFilters, filterScreenings, publishedScreeningCounts, readStorage, Screening, shiftDate, writeStorage } from '../lib/schedule';
 import ScheduleFilters from './ScheduleFilters';
 import SavedFilms from './SavedFilms';
 import { hiddenListId, savedFilm, watchedListId, watchlistId } from '../lib/movieLists';
@@ -27,6 +27,9 @@ import './CinemaSchedule.css';
 import './Subpages.css';
 import CinemaAnimation from './CinemaAnimation';
 import SettingsModal from './SettingsModal';
+import PlannerSettings from './PlannerSettings';
+import DoubleBills from './DoubleBills';
+import { findDoubleBills, PlanDirection, PlannerPreferences, plannerPreferences, screeningGap } from '../lib/eveningPlanner';
 
 type View = 'posters' | 'compact';
 type Grouping = 'time' | 'movie';
@@ -128,6 +131,8 @@ export default function CinemaSchedule() {
   const [selectedListId, setSelectedListId] = useState(watchlistId);
   const [filtersOpen,setFiltersOpen] = useState(false);
   const [selected,setSelected] = useState<Screening|null>(null);
+  const [direction,setDirection] = useState<PlanDirection>('after');
+  const [doubleBills,setDoubleBills] = useState(false);
   const [details,setDetails] = useState<Screening|null>(null);
   const [alternatives,setAlternatives] = useState(false);
   const openDetails = (screening: Screening, showAlternatives = false) => {
@@ -137,10 +142,13 @@ export default function CinemaSchedule() {
   const [plannerPrefs,setPlannerPrefs] = useState(() => {
     const valid = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object');
     const prefs = readStorage('cinecompass_planner_prefs', readStorage('cineville_timeline_prefs', {} as Record<string, unknown>, valid), valid);
-    return { buffer: typeof prefs.bufferMinutes === 'number' ? Math.min(180,Math.max(0,prefs.bufferMinutes)) : 15, hideUnavailable:prefs.availabilityMode !== 'highlight', hideSameMovie:typeof prefs.hideSameMovie === 'boolean' ? prefs.hideSameMovie : true };
+    return plannerPreferences(prefs);
   });
   const {buffer,hideUnavailable,hideSameMovie} = plannerPrefs;
-  useEffect(() => writeStorage('cinecompass_planner_prefs',{bufferMinutes:buffer,availabilityMode:hideUnavailable ? 'hide' : 'highlight',hideSameMovie}),[buffer,hideUnavailable,hideSameMovie]);
+  const updatePlanner = (patch: Partial<PlannerPreferences>) => setPlannerPrefs(current => ({...current, ...patch}));
+  useEffect(() => writeStorage('cinecompass_planner_prefs',{
+    ...plannerPrefs, bufferMinutes:buffer, availabilityMode:hideUnavailable ? 'hide' : 'highlight',
+  }), [plannerPrefs, buffer, hideUnavailable]);
   useEffect(() => { let active=true; setCitiesLoading(true); setCityError(''); movieService.getTheaters().then(data => { if(active) setCities(data); }).catch(() => { if(active) setCityError('Cinemas could not be loaded. Please retry.'); }).finally(() => { if(active) setCitiesLoading(false); }); return () => { active=false; }; }, [retry]);
   const sourceFilters = useMemo(() => ({ ...defaults(), selectedCity:filters.selectedCity, startDate:filters.startDate, endDate:filters.endDate, selectedSubtitleLanguages:[], selectedSpokenLanguages:[], startTime:null, endTime:null }), [filters.selectedCity,filters.startDate,filters.endDate]);
   const invalidRange = Boolean((filters.startDate && filters.endDate && filters.startDate > filters.endDate) || (filters.startTime && filters.endTime && filters.startTime > filters.endTime));
@@ -160,9 +168,15 @@ export default function CinemaSchedule() {
   const subtitleLanguages = useMemo(() => normalizeLanguageCodes(movies.flatMap(movie => movie.availableSubtitles)), [movies]);
   const specials = useMemo(() => Array.from(new Set([...movies.flatMap(m => m.showtimes.flatMap(s => s.specials ? s.specials.split(',').map(v => v.trim()).filter(Boolean) : [])),...filters.selectedSpecials])).sort(), [movies,filters.selectedSpecials]);
   const screenings = useMemo(() => invalidRange ? [] : filterScreenings(movies,filters,query), [movies,filters,query,invalidRange]);
-  const anchor = selected && Date.parse(selected.showtime.endDate) + buffer*60000;
-  const blocked = (s: Screening) => Boolean(anchor && s.showtime.id !== selected?.showtime.id && Date.parse(s.showtime.startDate) < anchor);
-  const visible = screenings.filter(s => !excludedIds.has(s.movie.id) && (!listMatches || listMatches(s.movie)) && !(hideUnavailable && blocked(s)) && !(hideSameMovie && selected && s.movie.id===selected.movie.id && s.showtime.id!==selected.showtime.id));
+  const candidates = screenings.filter(s => !excludedIds.has(s.movie.id) && (!listMatches || listMatches(s.movie)));
+  const blocked = (screening: Screening) => {
+    if (!selected || screening.showtime.id === selected.showtime.id) return false;
+    const [first, second] = direction === 'after' ? [selected, screening] : [screening, selected];
+    return screeningGap(first, second, plannerPrefs) === null;
+  };
+  const visible = candidates.filter(s => !(hideUnavailable && blocked(s)) &&
+    !(hideSameMovie && selected && s.movie.id === selected.movie.id && s.showtime.id !== selected.showtime.id));
+  const pairs = doubleBills && !loading && !error ? findDoubleBills(candidates, plannerPrefs, watchlistMovieIds) : [];
   const publishedCounts = useMemo(() => publishedScreeningCounts(movies, sourceFilters), [movies, sourceFilters]);
   const groups = new Map<string,Screening[]>();
   for (const screening of visible) {
@@ -170,21 +184,28 @@ export default function CinemaSchedule() {
     const items = groups.get(key);
     if (items) items.push(screening); else groups.set(key,[screening]);
   }
-  const reset = () => { setFilters(defaults()); setQuery(''); setSelected(null); };
+  const reset = () => { setFilters(defaults()); setQuery(''); setSelected(null); setDoubleBills(false); };
   const chooseDate = (date: string) => setFilters(f => ({...f,startDate:date,endDate:date,startTime:date === getCurrentDateInAmsterdam() ? getCurrentTimeInAmsterdam() : '00:00',endTime:'23:59'}));
   const toggleFilm = (movie: Movie) => movieLists.toggleFilm(watchlistId, savedFilm(movie));
   const toggleSave = ({movie,showtime}: Screening) => {
     if (!saved.some(s => s.showtimeId === showtime.id)) changeFilms(watchlistId, prev => prev.some(f => f.id === movie.id) ? prev : [...prev,savedFilm(movie)]);
     setSaved(prev => prev.some(s => s.showtimeId === showtime.id) ? prev.filter(s => s.showtimeId !== showtime.id) : [...prev,{movieId:movie.id,movieTitle:movie.title,posterPath:movie.poster_path,showtimeId:showtime.id,startDate:showtime.startDate,endDate:showtime.endDate,theaterId:showtime.theaterId,theaterName:showtime.theaterName,theaterCity:showtime.theaterCity,ticketingUrl:showtime.ticketingUrl}].sort((a,b) => Date.parse(a.startDate)-Date.parse(b.startDate)));
   };
-  const startPlanning = (screening: Screening) => {
+  const startPlanning = (screening: Screening, planDirection: PlanDirection = 'after') => {
+    setDirection(planDirection);
+    setDoubleBills(false);
     setPlannerPrefs(p => ({...p,hideUnavailable:true,hideSameMovie:true}));
     setSelected(screening);
   };
-  const planScreening = (screening: Screening) => {
-    setDetails(null); setPage('schedule'); startPlanning(screening);
+  const planScreening = (screening: Screening, planDirection: PlanDirection = 'after') => {
+    setDetails(null); setPage('schedule'); startPlanning(screening, planDirection);
     const date = amsterdamDate(screening.showtime.startDate);
-    setFilters(f => ({...f,startDate:date,endDate:date,startTime:null,endTime:'23:59'}));
+    setFilters(f => {
+      const otherCity = f.selectedCity && f.selectedCity !== screening.showtime.theaterCity;
+      return {...f, startDate:date, endDate:date, startTime:null, endTime:'23:59',
+        selectedCity: otherCity ? screening.showtime.theaterCity : f.selectedCity,
+        selectedTheaters: otherCity ? [] : f.selectedTheaters};
+    });
   };
   const catalogueProps = {films:visibleFilms,isWatched:isWatchedMovie,isHidden:isHiddenMovie,cities,city:filters.selectedCity,saved:visibleSaved,
     onToggleFilm:toggleFilm,onMarkWatched:(movie:Movie) => markWatched(savedFilm(movie)),
@@ -205,9 +226,31 @@ export default function CinemaSchedule() {
           <div className="cc-programme-controls"><div className="cc-grouping-control"><select aria-label="Group screenings by" value={grouping} onChange={event => setGrouping(event.target.value as Grouping)}><option value="time">By start time</option><option value="movie">By movie</option></select><ChevronDown size={14} aria-hidden="true"/></div><div className="cc-view-switch" aria-label="Display mode">{(['posters','compact'] as View[]).map(v => <button key={v} aria-pressed={view===v} className={view===v?'active':''} onClick={() => setView(v)}>{v[0].toUpperCase()+v.slice(1)}</button>)}</div></div>
         </div>
         <p className="cc-programme-count" aria-live="polite">{loading ? 'Finding screenings…' : `${visible.length} screening${visible.length===1 ? "" : "s"} · ${new Set(visible.map(s => s.movie.id)).size} film${new Set(visible.map(s => s.movie.id)).size===1 ? "" : "s"}`}</p>
-        {selected && <div className="cc-planner"><div><strong>After {selected.movie.title}</strong><span>Next screening from {screeningTime(new Date(anchor || 0).toISOString())}</span></div><label>Travel buffer <input aria-label="Travel buffer minutes" type="number" min="0" max="180" value={buffer} onChange={e => setPlannerPrefs(p => ({...p,buffer:Math.min(180,Math.max(0,Number(e.target.value)))}))}/> min</label><div className="cc-availability-mode" aria-label="Availability display"><button aria-pressed={!hideUnavailable} onClick={() => setPlannerPrefs(p => ({...p,hideUnavailable:false}))}>Highlight available</button><button aria-pressed={hideUnavailable} onClick={() => setPlannerPrefs(p => ({...p,hideUnavailable:true}))}>Hide unavailable</button></div><label><input type="checkbox" checked={hideSameMovie} onChange={e => setPlannerPrefs(p => ({...p,hideSameMovie:e.target.checked}))}/> Hide other showtimes of this movie</label><button aria-label="Clear starting point" title="Clear starting point" onClick={() => setSelected(null)}><X size={17}/></button></div>}
+        <button className="cc-text-button cc-double-bill-toggle" aria-pressed={doubleBills} onClick={() => {
+          setSelected(null);
+          setDoubleBills(active => !active);
+        }}>{doubleBills ? 'Back to programme' : 'Find double bills'}</button>
+        {(selected || doubleBills) && <>
+          <div className="cc-planner">
+            {selected && <div><strong>{direction === 'before' ? 'Before' : 'After'} {selected.movie.title}</strong><div className="cc-availability-mode" aria-label="Planning direction">
+              <button aria-pressed={direction === 'before'} onClick={() => setDirection('before')}>Plan before</button>
+              <button aria-pressed={direction === 'after'} onClick={() => setDirection('after')}>Plan after</button>
+            </div></div>}
+            <label>Travel buffer <input aria-label="Travel buffer minutes" type="number" min="0" max="600"
+              value={buffer} onChange={event => updatePlanner({buffer:Math.min(600, Math.max(0, Number(event.currentTarget.value)))})}/> min</label>
+            {selected && <>
+              <div className="cc-availability-mode" aria-label="Availability display">
+                <button aria-pressed={!hideUnavailable} onClick={() => updatePlanner({hideUnavailable:false})}>Highlight available</button>
+                <button aria-pressed={hideUnavailable} onClick={() => updatePlanner({hideUnavailable:true})}>Hide unavailable</button>
+              </div>
+              <label><input type="checkbox" checked={hideSameMovie} onChange={event => updatePlanner({hideSameMovie:event.currentTarget.checked})}/> Hide other showtimes of this movie</label>
+              <button aria-label="Clear starting point" title="Clear starting point" onClick={() => setSelected(null)}><X size={17}/></button>
+            </>}
+          </div>
+          <PlannerSettings cities={cities} preferences={plannerPrefs} onChange={updatePlanner}/>
+        </>}
         <div aria-busy={loading}>
-        {invalidRange ? <div className="cc-empty"><h3>Check your time window.</h3><p>The end date and time should come after the start.</p></div> : error ? <div className="cc-empty" role="alert"><h3>A brief intermission.</h3><p>{error}</p><button className="cc-primary" onClick={() => setRetry(v => v+1)}>Try again</button></div> : loading ? <div className="cc-loading" role="status"><div/><p>Gathering the programme…</p></div> : !visible.length ? <div className="cc-empty"><h3>{filters.watchlistOnly ? watchlistMovieIds.size ? 'No watchlist films in this window.' : 'Your watchlist is empty.' : listMatches ? 'No films from the selected lists in this window.' : 'No screenings in this window.'}</h3><p>{filters.watchlistOnly ? watchlistMovieIds.size ? 'Try a different date, cinema, or language.' : 'Save a film from the programme to add it to your watchlist.' : 'Try a different date, cinema, or language.'}</p><button className="cc-primary" onClick={listMatches ? () => setFilters(f => ({...f,watchlistOnly:false,movieListIds:[]})) : reset}>{listMatches ? 'Show all films' : 'Reset filters'}</button></div> : Array.from(groups).map(([date,items]) => <section key={date} className={`cc-day cc-${view}${grouping === 'movie' ? ' cc-movie-group' : ''}`} aria-label={grouping === 'movie' ? items[0].movie.title : dateLabel(date)}>{grouping === 'movie' ? <MovieGroupSummary movie={items[0].movie} count={items.length} publishedCount={publishedCounts.get(items[0].movie.id)} compact={view === 'compact'} saved={watchlistMovieIds.has(items[0].movie.id)} onDetails={() => openDetails(items[0])} onToggleFilm={() => toggleFilm(items[0].movie)} onMarkWatched={() => markWatched(savedFilm(items[0].movie))}/> : <>{groups.size > 1 && <h3 className="cc-day-label">{dateLabel(date)}</h3>}{view === 'compact' && <div className="cc-table-head" aria-hidden="true"><span>Film / duration</span><span>Cinema</span><span>Start / end</span></div>}</>}{items.map(s => <ScreeningRow key={s.showtime.id} screening={s} publishedCount={grouping === 'time' ? publishedCounts.get(s.movie.id) : undefined} showCity={!filters.selectedCity} grouped={grouping === 'movie'} filmSaved={watchlistMovieIds.has(s.movie.id)} onToggleFilm={() => toggleFilm(s.movie)} compact={view !== 'posters' || grouping === 'movie'} inlineCompactActions={view === 'compact'} saved={saved.some(item => item.showtimeId===s.showtime.id)} selected={selected?.showtime.id===s.showtime.id} unavailable={blocked(s)} available={Boolean(selected && s.showtime.id!==selected.showtime.id && !blocked(s) && !hideUnavailable)} onSave={() => toggleSave(s)} onSelect={() => selected?.showtime.id===s.showtime.id ? setSelected(null) : startPlanning(s)} onDetails={() => openDetails(s)} onAlternatives={() => openDetails(s, true)} onPlan={() => startPlanning(s)} onMarkWatched={() => markWatched(savedFilm(s.movie))}/>)}</section>)}
+        {invalidRange ? <div className="cc-empty"><h3>Check your time window.</h3><p>The end date and time should come after the start.</p></div> : error ? <div className="cc-empty" role="alert"><h3>A brief intermission.</h3><p>{error}</p><button className="cc-primary" onClick={() => setRetry(v => v+1)}>Try again</button></div> : loading ? <div className="cc-loading" role="status"><div/><p>Gathering the programme…</p></div> : doubleBills ? <DoubleBills pairs={pairs} onDetails={openDetails}/> : !visible.length ? <div className="cc-empty"><h3>{filters.watchlistOnly ? watchlistMovieIds.size ? 'No watchlist films in this window.' : 'Your watchlist is empty.' : listMatches ? 'No films from the selected lists in this window.' : 'No screenings in this window.'}</h3><p>{filters.watchlistOnly ? watchlistMovieIds.size ? 'Try a different date, cinema, or language.' : 'Save a film from the programme to add it to your watchlist.' : 'Try a different date, cinema, or language.'}</p><button className="cc-primary" onClick={listMatches ? () => setFilters(f => ({...f,watchlistOnly:false,movieListIds:[]})) : reset}>{listMatches ? 'Show all films' : 'Reset filters'}</button></div> : Array.from(groups).map(([date,items]) => <section key={date} className={`cc-day cc-${view}${grouping === 'movie' ? ' cc-movie-group' : ''}`} aria-label={grouping === 'movie' ? items[0].movie.title : dateLabel(date)}>{grouping === 'movie' ? <MovieGroupSummary movie={items[0].movie} count={items.length} publishedCount={publishedCounts.get(items[0].movie.id)} compact={view === 'compact'} saved={watchlistMovieIds.has(items[0].movie.id)} onDetails={() => openDetails(items[0])} onToggleFilm={() => toggleFilm(items[0].movie)} onMarkWatched={() => markWatched(savedFilm(items[0].movie))}/> : <>{groups.size > 1 && <h3 className="cc-day-label">{dateLabel(date)}</h3>}{view === 'compact' && <div className="cc-table-head" aria-hidden="true"><span>Film / duration</span><span>Cinema</span><span>Start / end</span></div>}</>}{items.map(s => <ScreeningRow key={s.showtime.id} screening={s} publishedCount={grouping === 'time' ? publishedCounts.get(s.movie.id) : undefined} showCity={!filters.selectedCity} grouped={grouping === 'movie'} filmSaved={watchlistMovieIds.has(s.movie.id)} onToggleFilm={() => toggleFilm(s.movie)} compact={view !== 'posters' || grouping === 'movie'} inlineCompactActions={view === 'compact'} saved={saved.some(item => item.showtimeId===s.showtime.id)} selected={selected?.showtime.id===s.showtime.id} unavailable={blocked(s)} available={Boolean(selected && s.showtime.id!==selected.showtime.id && !blocked(s) && !hideUnavailable)} onSave={() => toggleSave(s)} onSelect={() => selected?.showtime.id===s.showtime.id ? setSelected(null) : startPlanning(s)} onDetails={() => openDetails(s)} onAlternatives={() => openDetails(s, true)} onPlan={() => startPlanning(s)} onPlanBefore={() => startPlanning(s, 'before')} availabilityDirection={direction} onMarkWatched={() => markWatched(savedFilm(s.movie))}/>)}</section>)}
         </div>
       </section></div></>}
     </main>

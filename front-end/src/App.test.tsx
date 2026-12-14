@@ -890,3 +890,28 @@ test('hides watched films per list without removing membership and remembers the
   expect(screen.getByRole('checkbox',{name:'Hide watched'})).toBeChecked();
   expect(screen.getByRole('heading',{name:'Perfect Days'})).toBeInTheDocument();
 });
+
+test('finds double bills and can plan backwards from the second screening', async () => {
+  const initial = await service.getPopularMovies();
+  const base = initial.results[0];
+  const showtime = base.showtimes[0];
+  const early = {...base, id: 'early', title: 'Early Film', showtimes: [
+    {...showtime, id: 'early-time', startDate: '2026-10-01T16:00:00Z', endDate: '2026-10-01T18:00:00Z'},
+  ]};
+  const late = {...base, id: 'late', title: 'Late Film', showtimes: [
+    {...showtime, id: 'late-time', startDate: '2026-10-01T18:05:00Z', endDate: '2026-10-01T20:00:00Z'},
+  ]};
+  service.getPopularMovies.mockResolvedValue({...initial, results: [early, late]});
+  render(<App/>);
+  await screen.findByRole('button',{name:'Late Film'});
+  fireEvent.click(screen.getByRole('button',{name:'Find double bills'}));
+  const results = within(screen.getByRole('region',{name:'Double bills'}));
+  expect(results.getByText(/1 compatible pair/)).toBeInTheDocument();
+  expect(results.getByText(/5 min between screenings/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Back to programme'}));
+  fireEvent.click(screen.getByRole('button',{name:/Plan after Late Film/}));
+  expect(screen.queryByRole('button',{name:'Early Film'})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Plan before', exact:true}));
+  expect(screen.getByText('Before Late Film')).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'Early Film'})).toBeInTheDocument();
+});
