@@ -420,6 +420,7 @@ test('saves a film without a screening, persists across reload, and finds upcomi
   fireEvent.click(within(screen.getByRole('group',{name:'More actions for Perfect Days'})).getByRole('button',{name:'Save Perfect Days at 18:00'}));
   expect(JSON.parse(localStorage.getItem('cineville_saved_showtimes') || '[]')).toHaveLength(1);
   view.unmount();
+  window.history.replaceState(null, '', '#schedule');
   render(<App/>);
   await screen.findByRole('button',{name:'Perfect Days'});
   expect(screen.getByRole('button',{name:'Remove film Perfect Days from watchlist'})).toHaveAttribute('aria-pressed','true');
@@ -443,6 +444,7 @@ test('removing a film retains screening access and does not resurrect it on relo
   fireEvent.click(screen.getByRole('tab',{name:'Saved showtimes 1'}));
   expect(screen.getByRole('button',{name:/^Remove Perfect Days at/})).toBeInTheDocument();
   view.unmount();
+  window.history.replaceState(null, '', '#schedule');
   render(<App/>);
   await screen.findByRole('button',{name:'Perfect Days'});
   expect(storedFilms(watchlistId)).toEqual([]);
@@ -485,6 +487,7 @@ test('enriches older watchlist films with metadata and retains it without curren
   expect(screen.queryByRole('img',{name:'Perfect Days poster'})).not.toBeInTheDocument();
   expect(screen.getByRole('heading',{name:'Perfect Days 2023'})).toBeInTheDocument();
   view.unmount();
+  window.history.replaceState(null, '', '#schedule');
   service.getPopularMovies.mockResolvedValue({page:1,total_pages:1,total_results:0,results:[]});
   render(<App/>);
   await screen.findByText('No screenings in this window.');
@@ -765,8 +768,7 @@ test('manages independent custom list membership for watched catalogue films', a
 
   app.unmount();
   render(<App/>);
-  await screen.findByText('No screenings in this window.');
-  openLists();
+  await screen.findByRole('heading',{name:'Watchlist'});
   fireEvent.click(screen.getByRole('button',{name:'Rewatch 1'}));
   expect(screen.getByRole('heading',{name:'Perfect Days'})).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Watched 1'}));
@@ -878,8 +880,7 @@ test('hides watched films per list without removing membership and remembers the
   app.unmount();
 
   render(<App/>);
-  await screen.findByText('No screenings in this window.');
-  openLists();
+  await screen.findByRole('heading',{name:'Rewatch'});
   choose('Film club 0');
   expect(screen.getByRole('checkbox',{name:'Hide watched'})).toBeChecked();
   fireEvent.click(screen.getByRole('checkbox',{name:'Hide watched'}));
@@ -989,4 +990,47 @@ test('reopens a recently viewed film from Search and clears the history', async 
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Close film details'}));
   fireEvent.click(within(recent).getByRole('button',{name:'Clear recent films'}));
   expect(screen.queryByRole('region',{name:'Recently viewed films'})).not.toBeInTheDocument();
+});
+
+test('opens the exact screening in a deep link', async () => {
+  const film = (await service.getPopularMovies()).results[0];
+  service.getFilm.mockResolvedValue(film);
+  window.history.replaceState(null, '', '#schedule?film=film&screening=screening&date=2026-10-01&city=Amsterdam');
+  render(<App/>);
+  const dialog = await screen.findByRole('dialog',{name:'Perfect Days'});
+  expect(within(dialog).getByRole('region',{name:'Selected screening'})).toBeInTheDocument();
+  expect(service.getMovieShowtimes).toHaveBeenCalledWith('film',expect.objectContaining({
+    selectedCity:'Amsterdam', startDate:'2026-10-01', endDate:'2026-10-01',
+  }));
+  fireEvent.click(within(dialog).getByRole('button',{name:'Close film details'}));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(window.location.hash).toBe('#schedule');
+});
+
+test('restores the scroll position and search results when returning to a page', async () => {
+  const scroll = jest.spyOn(window,'scrollTo').mockImplementation(() => {});
+  let top = 0;
+  const descriptor = Object.getOwnPropertyDescriptor(window, 'scrollY')!;
+  Object.defineProperty(window, 'scrollY', {configurable:true, get:() => top});
+  try {
+    const film = (await service.getPopularMovies()).results[0];
+    service.searchFilms.mockResolvedValue({results:[film],nextCursor:null});
+    render(<App/>);
+    await screen.findByRole('button',{name:'Perfect Days'});
+    const nav = within(screen.getByRole('navigation',{name:'Main navigation'}));
+    fireEvent.click(nav.getByRole('button',{name:'Search'}));
+    const search = within(screen.getByRole('search'));
+    fireEvent.change(search.getByRole('searchbox',{name:'Film title'}),{target:{value:film.title}});
+    fireEvent.submit(screen.getByRole('search'));
+    await screen.findByRole('article',{name:'Search result Perfect Days'});
+    top = 400;
+    fireEvent.click(nav.getByRole('button',{name:'Schedule'}));
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith(0,0));
+    top = 0;
+    fireEvent.click(nav.getByRole('button',{name:'Search'}));
+    expect(screen.getByRole('article',{name:'Search result Perfect Days'})).toBeInTheDocument();
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith(0,400));
+  } finally {
+    Object.defineProperty(window, 'scrollY', descriptor);
+  }
 });

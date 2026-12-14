@@ -1,6 +1,13 @@
 import { MovieFilters } from '../types/Movie';
 import { shiftDate } from './schedule';
 
+export function isProgrammeDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T12:00:00Z`);
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value &&
+    value >= '0002-01-01' && value <= '9998-12-31';
+}
+
 export const validFilters = (value: unknown): value is MovieFilters => {
   if (!value || typeof value !== 'object') return false;
   const f = value as MovieFilters;
@@ -8,7 +15,13 @@ export const validFilters = (value: unknown): value is MovieFilters => {
   if (f.movieListIds !== undefined && (!Array.isArray(f.movieListIds) || !f.movieListIds.every(id => typeof id === 'string'))) return false;
   if (f.watchlistOnly !== undefined && typeof f.watchlistOnly !== 'boolean') return false;
   if (f.languageMatchMode !== undefined && f.languageMatchMode !== 'any' && f.languageMatchMode !== 'all') return false;
-  return (f.selectedCity === null || typeof f.selectedCity === 'string') && ['selectedTheaters','selectedSubtitleLanguages','selectedSpokenLanguages','selectedSpecials'].every(key => Array.isArray((f as unknown as Record<string, unknown>)[key]) && ((f as unknown as Record<string, string[]>)[key]).every(item => typeof item === 'string')) && ['startDate','endDate','startTime','endTime'].every(key => (f as unknown as Record<string, unknown>)[key] === null || typeof (f as unknown as Record<string, unknown>)[key] === 'string');
+  if (f.selectedCity !== null && typeof f.selectedCity !== 'string') return false;
+  const selections = [f.selectedTheaters, f.selectedSubtitleLanguages, f.selectedSpokenLanguages, f.selectedSpecials];
+  if (!selections.every(values => Array.isArray(values) && values.every(value => typeof value === 'string'))) return false;
+  const dates = [f.startDate, f.endDate];
+  const times = [f.startTime, f.endTime];
+  return dates.every(value => value === null || isProgrammeDate(value)) &&
+    times.every(value => value === null || (typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)));
 };
 
 export const relativeDates = {

@@ -8,6 +8,8 @@ import { SavedFilm } from '../types/Movie';
 import MovieListAction from './MovieListAction';
 import ScreeningReminder from './ScreeningReminder';
 import './MovieLists.css';
+import { programmeHref } from '../lib/programmeLinks';
+import CopyProgrammeLink from './CopyProgrammeLink';
 
 type Props = {
   store: ReturnType<typeof useMovieLists>;
@@ -109,6 +111,7 @@ export default function MovieLists({store, visibleWatchlist, isWatched, isHidden
             <ScreeningReminder id={selected.id} title={selected.name} list
               spokenLanguages={films.flatMap(film => film.spokenLanguages ?? [])}
               subtitleLanguages={films.flatMap(film => film.availableSubtitles ?? [])}/>
+            <CopyProgrammeLink href={programmeHref({page:'lists', listId:selected.id})} label="Copy list link"/>
             {selected.id === watchlistId && <button className="cc-text-button" onClick={onWatchlist}>Open Watchlist</button>}
             {!isBuiltInList(selected.id) && <label className="cc-list-filter">
               <input type="checkbox" checked={selected.hideWatched ?? false}
