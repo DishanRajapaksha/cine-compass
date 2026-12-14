@@ -27,3 +27,15 @@ test('all showtimes has independent full filters, filters individual screenings 
   expect(plan).toHaveBeenCalledWith({movie:film,showtime:film.showtimes[0]});
   expect(service.getMovieShowtimes).toHaveBeenCalledTimes(1);
 });
+
+test('alternatives search nearby dates across cities and omit the chosen screening', async () => {
+  const alternative = {...film.showtimes[1], theaterCity: 'Rotterdam'};
+  service.getMovieShowtimes.mockResolvedValue({...film, showtimes: [film.showtimes[0], alternative]});
+  render(<FilmShowtimes movieId="film" movieTitle="A Film" cities={[]} initialCity="Amsterdam"
+    alternativeTo={film.showtimes[0]} saved={[]} onSave={jest.fn()} onPlan={jest.fn()}/>);
+  expect(await screen.findByText('Rotterdam')).toBeInTheDocument();
+  expect(screen.queryByText('Eye')).not.toBeInTheDocument();
+  expect(service.getMovieShowtimes).toHaveBeenLastCalledWith('film', expect.objectContaining({
+    selectedCity: null, startDate: '2099-09-28', endDate: '2099-10-08',
+  }));
+});

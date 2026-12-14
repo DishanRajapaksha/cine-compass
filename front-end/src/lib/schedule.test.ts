@@ -1,4 +1,4 @@
-import { filterScreenings, screeningTime } from './schedule';
+import { filterScreenings, publishedScreeningCounts, screeningTime } from './schedule';
 import { Movie, MovieFilters, MovieShowtime } from '../types/Movie';
 const filters: MovieFilters = {selectedCity:'Amsterdam',selectedTheaters:[],selectedSubtitleLanguages:[],selectedSpokenLanguages:[],selectedSpecials:[],startDate:'2026-10-01',endDate:'2026-10-02',startTime:'18:00',endTime:'22:00'};
 const showtime = (id: string, startDate: string, subtitles='en'): MovieShowtime => ({id,startDate,endDate:startDate,theaterId:'eye',theaterName:'Eye',theaterCity:'Amsterdam',ticketingUrl:null,specials:null,subtitles,languageVersion:null});
@@ -43,4 +43,17 @@ test('filters by each screening’s Amsterdam finish time, excluding overnight a
   }))};
   expect(filterScreenings([film], {...filters, finishBefore: '21:00'}, '').map(s => s.showtime.id))
     .toEqual(['exact', 'next-day']);
+});
+
+test('counts unique upcoming screenings in the city and date window across cinemas and times', () => {
+  const upcoming = showtime('morning', '2026-10-02T08:00:00Z');
+  const film = {...movie, showtimes: [
+    ...movie.showtimes, upcoming,
+    {...upcoming, id: 'another-cinema', theaterId: 'lab'},
+    {...upcoming, id: 'another-city', theaterCity: 'Rotterdam'},
+    showtime('outside-range', '2026-10-03T08:00:00Z'),
+  ]};
+  const counts = publishedScreeningCounts([film], {...filters, selectedTheaters: ['eye']},
+    Date.parse('2026-10-02T00:00:00Z'));
+  expect(counts.get(movie.id)).toBe(3);
 });

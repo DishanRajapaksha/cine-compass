@@ -104,6 +104,7 @@ export interface LanguageFilterValues {
 
 export interface MovieFilters extends LanguageFilterValues {
   watchlistOnly?: boolean;
+  movieListIds?: string[];
   selectedCity: string | null;
   selectedTheaters: string[];
   selectedSpecials: string[];

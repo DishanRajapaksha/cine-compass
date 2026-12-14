@@ -24,6 +24,31 @@ export const languageName = (code: string) => {
   try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(normalizeLanguageCode(code)) || code; }
   catch { return code; }
 };
+export function publishedScreeningCounts(movies: Movie[], filters: MovieFilters, now = Date.now()) {
+  const counts = new Map<string, number>();
+  for (const movie of movies) {
+    const ids = new Set<string>();
+    for (const showtime of movie.showtimes) {
+      if (!(Date.parse(showtime.startDate) >= now)) continue;
+      if (filters.selectedCity && showtime.theaterCity !== filters.selectedCity) continue;
+      const date = amsterdamDate(showtime.startDate);
+      if ((filters.startDate && date < filters.startDate) || (filters.endDate && date > filters.endDate)) continue;
+      ids.add(showtime.id);
+    }
+    counts.set(movie.id, ids.size);
+  }
+  return counts;
+}
+
+export const publishedScreeningLabel = (count: number) =>
+  `${count} upcoming screening${count === 1 ? '' : 's'} in date range`;
+
+export function shiftDate(date: string, days: number) {
+  const day = new Date(`${date}T12:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
 export type Screening = { movie: Movie; showtime: MovieShowtime };
 export function filterScreenings(movies: Movie[], filters: MovieFilters, query: string): Screening[] {
   return movies.flatMap(movie => movie.showtimes.map(showtime => ({ movie, showtime })))
