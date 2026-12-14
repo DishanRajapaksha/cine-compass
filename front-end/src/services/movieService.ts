@@ -59,6 +59,17 @@ export const movieService = {
     return read('/screenings', params);
   },
 
+  async getWatchlistAvailability(filmIds: string[], city: string | null, signal?: AbortSignal): Promise<Record<string, string | null>> {
+    const availability: Record<string, string | null> = Object.create(null);
+    // Batch requests to fit typical reverse proxy URL limits.
+    for (let offset = 0; offset < filmIds.length; offset += 75) {
+      const params = new URLSearchParams(city ? {city} : {});
+      for (const id of filmIds.slice(offset, offset + 75)) params.append('filmId', id);
+      Object.assign(availability, await read<Record<string, string | null>>('/watchlist-availability', params, signal));
+    }
+    return availability;
+  },
+
   getMovieShowtimes: (movieId: string, filters?: MovieFilters): Promise<Movie | null> =>
     read(`/films/${encodeURIComponent(movieId)}/showtimes`, screeningParams(filters)),
 

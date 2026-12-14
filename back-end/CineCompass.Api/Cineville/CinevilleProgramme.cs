@@ -22,10 +22,10 @@ internal sealed partial class CinevilleProgramme(CinevilleClient client, TimePro
                     filter.Specials.Any(v => s.Categories.Contains(v.Trim(), Names)))).ToArray();
 
     public async Task<ScreeningBatch> ScreeningCandidates(ProgrammeFilter filter, CancellationToken ct,
-        string? filmId = null, bool upcomingOnly = false, bool includeNonFilm = false)
+        string? filmId = null, bool upcomingOnly = false, bool includeNonFilm = false, string[]? filmIds = null)
     {
         var now = clock.GetUtcNow();
-        var (start, end) = ProgrammeDates.Range(filter, now, upcomingOnly, openEnded: filmId is not null);
+        var (start, end) = ProgrammeDates.Range(filter, now, upcomingOnly, openEnded: filmId is not null || filmIds is not null);
         var effectiveStart = upcomingOnly || (filter.StartDate is null && filter.StartTime is null)
             ? (start > now ? start : now) : start;
 
@@ -42,13 +42,16 @@ internal sealed partial class CinevilleProgramme(CinevilleClient client, TimePro
             ["sort"] = new { startDate = "asc" }, ["page"] = SearchPage
         };
         if (filmId is not null) body["productionId"] = new { eq = filmId };
+        else if (filmIds is not null) body["productionId"] = new { @in = filmIds };
         else if (!includeNonFilm) body["productionId"] = new { isNull = false };
 
         var venueSet = venues.ToHashSet(StringComparer.Ordinal);
+        var allowedFilms = filmIds?.ToHashSet(StringComparer.Ordinal);
         var screenings = (await client.Events(body, ct)).Select(CinevilleMapping.Screening).OfType<Screening>()
             .Where(s => venueSet.Contains(s.Showtime.TheaterId) &&
                 s.Showtime.StartDate >= effectiveStart && (end is null || s.Showtime.StartDate < end))
             .Where(s => (includeNonFilm || s.Film is not null) && (filmId is null || s.Film?.Id == filmId))
+            .Where(s => allowedFilms is null || (s.Film is not null && allowedFilms.Contains(s.Film.Id)))
             .OrderBy(s => s.Showtime.StartDate).ThenBy(s => s.Showtime.Id, StringComparer.Ordinal).ToArray();
         return new(screenings, effectiveStart, end, screenings.Length == 0 ? "no_screenings" : null);
     }

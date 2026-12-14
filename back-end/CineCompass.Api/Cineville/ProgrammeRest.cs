@@ -41,6 +41,8 @@ internal static class ProgrammeRest
             return movie is null ? Results.Text("null", "application/json") : Results.Ok(movie);
         });
 
+        group.MapGet("/watchlist-availability", WatchlistAvailability);
+
         group.MapGet("/films/search", async (string? q, string? cursor, CinevilleProgramme programme, CancellationToken ct) =>
         {
             var page = await programme.SearchCatalogue(q, cursor, ct);
@@ -59,6 +61,23 @@ internal static class ProgrammeRest
         group.MapGet("/specials", async ([AsParameters] ScreeningQuery args, CinevilleProgramme programme, CancellationToken ct) =>
             new { specials = (await programme.Screenings(args.ToFilter(), ct, includeNonFilm: true))
                 .SelectMany(s => s.Categories).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray() });
+    }
+
+    private static async Task<Dictionary<string, DateTimeOffset?>> WatchlistAvailability(
+        [FromQuery(Name = "filmId")] string[] filmIds, string? city, CinevilleProgramme programme, CancellationToken ct)
+    {
+        if (filmIds.Any(string.IsNullOrWhiteSpace))
+            throw new ProgrammeInputException("Provide valid film IDs.");
+
+        var nextScreenings = filmIds.Distinct(StringComparer.Ordinal)
+            .ToDictionary(id => id, _ => (DateTimeOffset?)null, StringComparer.Ordinal);
+        foreach (var ids in nextScreenings.Keys.ToArray().Chunk(100))
+        {
+            var batch = await programme.ScreeningCandidates(new(City: city), ct, upcomingOnly: true, filmIds: ids);
+            foreach (var group in batch.Screenings.GroupBy(screening => screening.Film!.Id))
+                nextScreenings[group.Key] = group.Min(screening => screening.Showtime.StartDate);
+        }
+        return nextScreenings;
     }
 
     private static IEnumerable<Movie> GroupMovies(IEnumerable<Screening> screenings) =>

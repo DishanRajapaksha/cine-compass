@@ -15,6 +15,8 @@ beforeEach(() => {
   jest.spyOn(dateUtils, 'getCurrentDateInAmsterdam').mockReturnValue('2026-10-01');
   jest.spyOn(dateUtils, 'getCurrentTimeInAmsterdam').mockReturnValue('14:00');
   window.location.hash=''; localStorage.clear();
+  service.getWatchlistAvailability.mockResolvedValue({});
+  service.getUpcomingMovies.mockResolvedValue([]);
   service.getTheaters.mockResolvedValue([{name:'Amsterdam',theaters:[{id:'eye',name:'Eye',city:'Amsterdam'}]}]);
   service.getMovieShowtimes.mockImplementation(async () => (await service.getPopularMovies()).results[0]);
   const today=getCurrentDateInAmsterdam();
@@ -933,4 +935,42 @@ test('applies relative presets and clears individual filter chips', async () => 
   fireEvent.click(screen.getByRole('button',{name:'Apply again'}));
   expect(screen.getByLabelText('From')).toHaveValue('2026-10-12');
   expect(screen.getByRole('textbox',{name:'Search films'})).toHaveValue('Perfect');
+});
+
+test('groups saved films by next local screening and upcoming catalogue releases', async () => {
+  const base = (await service.getPopularMovies()).results[0];
+  const films = [
+    {id:'playing',title:'Playing Film',posterPath:''},
+    {id:'upcoming',title:'Upcoming Film',posterPath:''},
+    {id:'unlisted',title:'Unlisted Film',posterPath:''},
+  ];
+  localStorage.setItem(movieListsKey, JSON.stringify([{id:watchlistId,name:'Watchlist',films}]));
+  service.getWatchlistAvailability.mockResolvedValue({
+    playing:'2026-10-04T18:00:00Z', upcoming:null, unlisted:null,
+  });
+  service.getUpcomingMovies.mockResolvedValue([{...base, id:'upcoming', release_date:'2026-10-12'}]);
+  render(<App/>);
+  await screen.findByRole('button',{name:'Perfect Days'});
+  fireEvent.click(within(screen.getByRole('navigation')).getByRole('button',{name:'Watchlist'}));
+  const playing = await screen.findByRole('heading',{name:'Playing now 1'});
+  expect(playing.nextElementSibling).toHaveAccessibleName('Saved Playing Film');
+  const upcoming = screen.getByRole('heading',{name:'Upcoming 1'});
+  expect(upcoming.nextElementSibling).toHaveAccessibleName('Saved Upcoming Film');
+  const unlisted = screen.getByRole('heading',{name:'No published screenings 1'});
+  expect(unlisted.nextElementSibling).toHaveAccessibleName('Saved Unlisted Film');
+  expect(service.getWatchlistAvailability).toHaveBeenCalledWith(['playing','unlisted','upcoming'],'Amsterdam',expect.any(AbortSignal));
+});
+
+test('undo restores a watched film to the programme and restores a removed screening', async () => {
+  render(<App/>);
+  await screen.findByRole('button',{name:'Perfect Days'});
+  fireEvent.click(screen.getByRole('button',{name:'Watched: Perfect Days'}));
+  expect(screen.queryByRole('button',{name:'Perfect Days'})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Undo'}));
+  expect(screen.getByRole('button',{name:'Perfect Days'})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Save Perfect Days at 23:58'}));
+  fireEvent.click(screen.getByRole('button',{name:'Remove Perfect Days at 23:58'}));
+  expect(screen.getByRole('button',{name:'Save Perfect Days at 23:58'})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Undo'}));
+  expect(screen.getByRole('button',{name:'Remove Perfect Days at 23:58'})).toBeInTheDocument();
 });

@@ -545,3 +545,10 @@
 .cc-programme-filter-bar select { margin-left: 6px; }
 .cc-filter-chips { list-style: none; display: flex; gap: 6px; flex-wrap: wrap; margin: 9px 0 0; padding: 0; }
 .cc-app .cc-filter-chips button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 3px; color: var(--wine); }
+
+.cc-availability-heading { margin: 20px 0 5px; font-size: 1.1rem; color: var(--wine); }
+
+.cc-undo { position: fixed; z-index: 20; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); right: 14px;
+  display: flex; align-items: center; gap: 15px; padding: 8px 14px; background: var(--paper);
+  border: 1px solid var(--rule); box-shadow: 0 4px 12px #29231f24; }
+.cc-app .cc-undo button { min-height: 32px; }

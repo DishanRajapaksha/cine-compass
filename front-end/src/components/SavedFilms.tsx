@@ -8,6 +8,7 @@ import { savedFilm } from '../lib/movieLists';
 import MovieListAction from './MovieListAction';
 import ScreeningReminder from './ScreeningReminder';
 import ImdbLink from './ImdbLink';
+import useWatchlistAvailability, { groupWatchlist } from '../lib/useWatchlistAvailability';
 
 type Props = {films: Film[]; onRemoveFilm: (id: string) => void; onMarkWatched: (movie: Film) => void; saved: SavedShowtime[]; cities: City[]; city: string | null; onRemove: (id: string) => void; onSave: (screening: Screening) => void; onPlan: (screening: Screening) => void; onBrowse: () => void};
 function FilmCard({film,entries,inWatchlist,...props}: Omit<Props,'films'|'onBrowse'> & {film:Film;entries:SavedShowtime[];inWatchlist:boolean}) {
@@ -42,6 +43,7 @@ function FilmCard({film,entries,inWatchlist,...props}: Omit<Props,'films'|'onBro
 }
 export default function SavedFilms(props: Props) {
   const [tab,setTab] = useState<'movies' | 'showtimes'>('movies');
+  const availability = useWatchlistAvailability(props.films, props.city);
   const tabsId = useId();
   const [showExpired,setShowExpired] = useState(false);
   const expiredId = useId();
@@ -69,7 +71,15 @@ export default function SavedFilms(props: Props) {
       {(['movies','showtimes'] as const).map(value => <button key={value} id={`${tabsId}-${value}-tab`} role="tab" aria-selected={tab === value} aria-controls={`${tabsId}-${value}-panel`} tabIndex={tab === value ? 0 : -1} onClick={() => setTab(value)} onKeyDown={onTabKeyDown}>{value === 'movies' ? 'Movies' : 'Saved showtimes'} <span className="cc-count">{value === 'movies' ? props.films.length : props.saved.length}</span></button>)}
     </div>
     <div id={`${tabsId}-movies-panel`} role="tabpanel" aria-labelledby={`${tabsId}-movies-tab`} hidden={tab !== 'movies'} tabIndex={0}>
-      {!props.films.length ? <div className="cc-empty"><Bookmark size={30}/><h3>A little room for a good film.</h3><p>Save a film from the programme without choosing a screening.</p><button className="cc-primary" onClick={props.onBrowse}>Browse the programme <ArrowRight size={16}/></button></div> : props.films.map(film => <FilmCard key={film.id} {...props} film={film} entries={[]} inWatchlist/>)}
+      {!props.films.length ? <div className="cc-empty"><Bookmark size={30}/><h3>A little room for a good film.</h3><p>Save a film from the programme without choosing a screening.</p><button className="cc-primary" onClick={props.onBrowse}>Browse the programme <ArrowRight size={16}/></button></div> : <>
+        <p className="cc-watchlist-hint">Screening availability · {props.city ?? 'All cities'}</p>
+        {availability.error && <p role="alert">Availability could not be checked. <button className="cc-text-button" onClick={availability.tryAgain}>Retry</button></p>}
+        {!availability.data && !availability.error && <p role="status">Checking published screenings…</p>}
+        {(availability.data ? groupWatchlist(props.films, availability.data) : [{label:'', films:props.films}]).flatMap(group => [
+          group.label && <h3 className="cc-availability-heading" key={`heading-${group.label}`}>{group.label} <span className="cc-count">{group.films.length}</span></h3>,
+          ...group.films.map(film => <FilmCard key={film.id} {...props} film={film} entries={[]} inWatchlist/>),
+        ])}
+      </>}
     </div>
     <div id={`${tabsId}-showtimes-panel`} role="tabpanel" aria-labelledby={`${tabsId}-showtimes-tab`} hidden={tab !== 'showtimes'} tabIndex={0}>
       {!props.saved.length ? <div className="cc-empty"><Ticket size={30}/><h3>No saved showtimes yet.</h3><p>Save a screening from the programme to keep its time and cinema here.</p><button className="cc-primary" onClick={props.onBrowse}>Browse the programme <ArrowRight size={16}/></button></div> : Object.entries(grouped).map(([id,entries]) => <FilmCard key={id} {...props} film={filmsById.get(id) || {id,title:entries[0].movieTitle,posterPath:entries[0].posterPath}} entries={entries} inWatchlist={false}/>)}

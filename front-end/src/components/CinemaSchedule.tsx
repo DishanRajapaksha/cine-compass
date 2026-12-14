@@ -14,6 +14,7 @@ import ScheduleFilters from './ScheduleFilters';
 import SavedFilms from './SavedFilms';
 import { hiddenListId, savedFilm, watchedListId, watchlistId } from '../lib/movieLists';
 import useMovieLists from '../lib/useMovieLists';
+import useUndo from '../lib/useUndo';
 import MovieLists from './MovieLists';
 import { MovieListsContext } from './MovieListAction';
 import ScreeningRow from './ScreeningRow';
@@ -78,7 +79,8 @@ export default function CinemaSchedule() {
   const [retry,setRetry] = useState(0);
   const [view,setView] = useState<View>(() => readStorage('cinecompass_schedule_view','posters' as View,(v): v is View => ['posters','compact'].includes(v as string)));
   const [grouping,setGrouping] = useState<Grouping>(() => readStorage('cinecompass_schedule_grouping','time' as Grouping,(v): v is Grouping => v === 'time' || v === 'movie'));
-  const movieLists = useMovieLists();
+  const undo = useUndo();
+  const movieLists = useMovieLists(undo.offer);
   const { lists, changeFilms, removeFilm } = movieLists;
   const films = lists.find(list => list.id === watchlistId)!.films;
   const watched = lists.find(list => list.id === watchedListId)!.films;
@@ -111,7 +113,7 @@ export default function CinemaSchedule() {
   const selectedLists = programmeLists.filter(list => requestedLists.includes(list.id));
   const listMatches = selectedLists.length ? createWatchedMovieMatcher(selectedLists.flatMap(list => list.films)) : null;
   const markWatched = (film: SavedFilm) => {
-    if (changeFilms(watchedListId, current => [...current.filter(entry => entry.id !== film.id), film])) {
+    if (changeFilms(watchedListId, current => [...current.filter(entry => entry.id !== film.id), film], 'Film marked watched.')) {
       setSelected(s => s?.movie.id === film.id ? null : s);
       setDetails(s => s?.movie.id === film.id ? null : s);
     }
@@ -183,9 +185,24 @@ export default function CinemaSchedule() {
   const reset = () => { setFilters(defaults()); setQuery(''); setSelected(null); setDoubleBills(false); };
   const chooseDate = (date: string) => setFilters(f => ({...f,startDate:date,endDate:date,startTime:date === getCurrentDateInAmsterdam() ? getCurrentTimeInAmsterdam() : '00:00',endTime:'23:59'}));
   const toggleFilm = (movie: Movie) => movieLists.toggleFilm(watchlistId, savedFilm(movie));
+  const removeSaved = (id: string) => {
+    const removed = saved.find(item => item.showtimeId === id);
+    if (!removed) return;
+    setSaved(current => current.filter(item => item.showtimeId !== id));
+    undo.offer('Saved screening removed.', () => setSaved(current => current.some(item => item.showtimeId === id)
+      ? current : [...current, removed].sort((a, b) => Date.parse(a.startDate) - Date.parse(b.startDate))));
+  };
   const toggleSave = ({movie,showtime}: Screening) => {
-    if (!saved.some(s => s.showtimeId === showtime.id)) changeFilms(watchlistId, prev => prev.some(f => f.id === movie.id) ? prev : [...prev,savedFilm(movie)]);
-    setSaved(prev => prev.some(s => s.showtimeId === showtime.id) ? prev.filter(s => s.showtimeId !== showtime.id) : [...prev,{movieId:movie.id,movieTitle:movie.title,posterPath:movie.poster_path,showtimeId:showtime.id,startDate:showtime.startDate,endDate:showtime.endDate,theaterId:showtime.theaterId,theaterName:showtime.theaterName,theaterCity:showtime.theaterCity,ticketingUrl:showtime.ticketingUrl}].sort((a,b) => Date.parse(a.startDate)-Date.parse(b.startDate)));
+    if (saved.some(item => item.showtimeId === showtime.id)) {
+      removeSaved(showtime.id);
+      return;
+    }
+    changeFilms(watchlistId, prev => prev.some(f => f.id === movie.id) ? prev : [...prev,savedFilm(movie)]);
+    setSaved(prev => prev.some(s => s.showtimeId === showtime.id) ? prev : [...prev,{
+      movieId:movie.id,movieTitle:movie.title,posterPath:movie.poster_path,showtimeId:showtime.id,
+      startDate:showtime.startDate,endDate:showtime.endDate,theaterId:showtime.theaterId,
+      theaterName:showtime.theaterName,theaterCity:showtime.theaterCity,ticketingUrl:showtime.ticketingUrl,
+    }].sort((a,b) => Date.parse(a.startDate)-Date.parse(b.startDate)));
   };
   const startPlanning = (screening: Screening, planDirection: PlanDirection = 'after') => {
     setDirection(planDirection);
@@ -212,7 +229,7 @@ export default function CinemaSchedule() {
     <main className="cc-main">
     {reminders.error && <p className="cc-error" role="alert">{reminders.error}</p>}
     {movieLists.error && <p className="cc-error" role="alert">{movieLists.error}</p>}
-    {page === 'watchlist' ? <SavedFilms films={visibleFilms} onRemoveFilm={id => removeFilm(watchlistId, id)} saved={visibleSaved} onMarkWatched={markWatched} cities={cities} city={filters.selectedCity} onRemove={id => setSaved(prev => prev.filter(s => s.showtimeId!==id))} onSave={toggleSave} onPlan={planScreening} onBrowse={() => setPage('schedule')}/> : page === 'notifications' ? <NotificationsPage enabled={reminders.enabled} unread={notifications.unread} refreshCount={notifications.refresh}/> : page === 'lists' ? <MovieLists store={movieLists} visibleWatchlist={visibleFilms} isWatched={isWatchedMovie} isHidden={isHiddenMovie} selectedId={selectedListId} onSelect={setSelectedListId} onBrowse={() => setPage('search')} onWatchlist={() => setPage('watchlist')}/> : page === 'search' ? <FilmSearch {...catalogueProps}/> : page === 'now-showing' ? <NowShowing {...catalogueProps}/> : page === 'upcoming' ? <ComingSoon {...catalogueProps}/> : <>
+    {page === 'watchlist' ? <SavedFilms films={visibleFilms} onRemoveFilm={id => removeFilm(watchlistId, id)} saved={visibleSaved} onMarkWatched={markWatched} cities={cities} city={filters.selectedCity} onRemove={removeSaved} onSave={toggleSave} onPlan={planScreening} onBrowse={() => setPage('schedule')}/> : page === 'notifications' ? <NotificationsPage enabled={reminders.enabled} unread={notifications.unread} refreshCount={notifications.refresh}/> : page === 'lists' ? <MovieLists store={movieLists} visibleWatchlist={visibleFilms} isWatched={isWatchedMovie} isHidden={isHiddenMovie} selectedId={selectedListId} onSelect={setSelectedListId} onBrowse={() => setPage('search')} onWatchlist={() => setPage('watchlist')}/> : page === 'search' ? <FilmSearch {...catalogueProps}/> : page === 'now-showing' ? <NowShowing {...catalogueProps}/> : page === 'upcoming' ? <ComingSoon {...catalogueProps}/> : <>
       <button className="cc-mobile-filters" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(v => !v)}><SlidersHorizontal size={17}/> {filtersOpen ? 'Hide filters' : 'Filters & search'}</button>
       <div className="cc-layout"><div className={filtersOpen ? 'cc-filter-rail is-open' : 'cc-filter-rail'}><ScheduleFilters showCinemaLists movieLists={programmeLists} filters={filters.movieListIds ? {...filters, movieListIds:selectedLists.map(list => list.id)} : filters} cities={cities} query={query} languages={languages} specials={specials} loading={citiesLoading} onQuery={setQuery} onChange={setFilters} onReset={reset}/>
         <ProgrammePresets filters={filters} query={query} onApply={(next, search) => {
@@ -271,6 +288,14 @@ export default function CinemaSchedule() {
         </div>
       </section></div></>}
     </main>
+    {undo.message && <aside className="cc-undo" aria-label="Recent action"
+      onFocus={() => undo.setPaused(true)} onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) undo.setPaused(false);
+      }}>
+      <span role="status">{undo.message}</span>
+      <button className="cc-text-button" onClick={undo.undo}>Undo</button>
+      <button onClick={undo.dismiss} aria-label="Dismiss undo"><X size={16}/></button>
+    </aside>}
     {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)}
       screeningReminders={reminderOptions}/>}
     {details && !isHiddenMovie(details.movie) && <FilmDetails initialShowtimesOpen={alternatives} alternatives={alternatives} movie={details.movie} filmSaved={watchlistMovieIds.has(details.movie.id)} onToggleFilm={() => toggleFilm(details.movie)} screening={details} cities={cities} city={filters.selectedCity} saved={saved} onSave={toggleSave} onPlan={planScreening} onClose={() => setDetails(null)} onMarkWatched={() => markWatched(savedFilm(details.movie))}/>}
