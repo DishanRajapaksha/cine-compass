@@ -5,7 +5,7 @@ export default function CopyProgrammeLink({ href, label }: {href: string; label:
   const [copied, setCopied] = useState(false);
   const [fallback, setFallback] = useState('');
   return <>
-    <button type="button" className="cc-text-button" onClick={async () => {
+    <button type="button" className="cc-text-button cc-copy-link" onClick={async () => {
       const url = new URL(href, window.location.href);
       url.search = '';
       try {

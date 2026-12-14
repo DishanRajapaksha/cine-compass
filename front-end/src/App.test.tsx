@@ -1109,3 +1109,26 @@ test('stores cinema and auditorium preferences and shows a feasible screening wi
   const watchNow = within(screen.getByRole('region',{name:'What can I watch right now?'}));
   expect(await watchNow.findByText(/Leave by 15:25 · Preferred cinema/)).toBeInTheDocument();
 });
+
+test('combines custom list filters and removes only the selected list chip', async () => {
+  const original = await service.getPopularMovies();
+  const base = original.results[0];
+  const other = {...base,id:'other',title:'Another Film',showtimes:[{...base.showtimes[0],id:'another-screening'}]};
+  const excluded = {...base,id:'unsaved',title:'Unlisted in Lists',showtimes:[{...base.showtimes[0],id:'unlisted-screening'}]};
+  service.getPopularMovies.mockResolvedValue({...original,results:[base,other,excluded]});
+  localStorage.setItem(movieListsKey, JSON.stringify([
+    {id:'club',name:'Film club',films:[{id:base.id,title:base.title,posterPath:''}]},
+    {id:'classics',name:'Classics',films:[{id:other.id,title:other.title,posterPath:''}]},
+  ]));
+  render(<App/>);
+  await screen.findByRole('button',{name:'Unlisted in Lists'});
+  fireEvent.click(screen.getByText('Movie lists',{selector:'summary'}));
+  fireEvent.click(screen.getByRole('checkbox',{name:'Film club'}));
+  fireEvent.click(screen.getByRole('checkbox',{name:'Classics'}));
+  expect(screen.getByRole('button',{name:'Perfect Days'})).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'Another Film'})).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'Unlisted in Lists'})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Remove filter Classics'}));
+  expect(screen.queryByRole('button',{name:'Another Film'})).not.toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'Perfect Days'})).toBeInTheDocument();
+});

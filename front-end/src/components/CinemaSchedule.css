@@ -572,3 +572,10 @@
 .cc-watch-now-controls input { width: 64px; }
 .cc-watch-now ol { padding-left: 22px; }
 .cc-watch-now li { padding-block: 10px; border-bottom: 1px solid var(--rule); }
+
+.cc-app .cc-copy-link { display: inline-flex; align-items: center; gap: 4px; }
+.cc-programme-filter-bar > .cc-copy-link { margin-left: 12px; }
+.cc-programme-filter-bar select, .cc-watch-now-controls :is(input,select) {
+  background: transparent; border: 1px solid var(--rule); border-radius: 3px; padding: 4px 6px;
+}
+.cc-app .cc-saved-row .cc-saved-alternatives { grid-column: 2 / -1; justify-self: start; text-align: left; }
