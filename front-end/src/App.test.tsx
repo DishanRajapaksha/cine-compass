@@ -911,7 +911,26 @@ test('finds double bills and can plan backwards from the second screening', asyn
   fireEvent.click(screen.getByRole('button',{name:'Back to programme'}));
   fireEvent.click(screen.getByRole('button',{name:/Plan after Late Film/}));
   expect(screen.queryByRole('button',{name:'Early Film'})).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'Plan before', exact:true}));
+  fireEvent.click(screen.getByRole('button',{name:'Plan before'}));
   expect(screen.getByText('Before Late Film')).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'Early Film'})).toBeInTheDocument();
+});
+
+test('applies relative presets and clears individual filter chips', async () => {
+  render(<App/>);
+  await screen.findByRole('button',{name:'Perfect Days'});
+  fireEvent.change(screen.getByRole('combobox',{name:'Date shortcuts'}),{target:{value:'nextWeek'}});
+  expect(screen.getByLabelText('From')).toHaveValue('2026-10-05');
+  expect(screen.getByLabelText('To')).toHaveValue('2026-10-11');
+  fireEvent.change(screen.getByRole('textbox',{name:'Search films'}),{target:{value:'Perfect'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save current filters'}));
+  fireEvent.change(screen.getByLabelText('Preset name'),{target:{value:'Cinema week'}});
+  fireEvent.change(screen.getByLabelText('Dates on apply'),{target:{value:'nextWeek'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save preset'}));
+  fireEvent.click(screen.getByRole('button',{name:'Remove filter Search “Perfect”'}));
+  expect(screen.getByRole('textbox',{name:'Search films'})).toHaveValue('');
+  jest.spyOn(dateUtils,'getCurrentDateInAmsterdam').mockReturnValue('2026-10-08');
+  fireEvent.click(screen.getByRole('button',{name:'Apply again'}));
+  expect(screen.getByLabelText('From')).toHaveValue('2026-10-12');
+  expect(screen.getByRole('textbox',{name:'Search films'})).toHaveValue('Perfect');
 });

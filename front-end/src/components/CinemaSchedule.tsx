@@ -28,25 +28,21 @@ import './Subpages.css';
 import CinemaAnimation from './CinemaAnimation';
 import SettingsModal from './SettingsModal';
 import PlannerSettings from './PlannerSettings';
+import ProgrammePresets from './ProgrammePresets';
+import ActiveProgrammeFilters from './ActiveProgrammeFilters';
+import { isRelativeDate, programmeDates, relativeDates, validFilters } from '../lib/programmeFilters';
 import DoubleBills from './DoubleBills';
 import { findDoubleBills, PlanDirection, PlannerPreferences, plannerPreferences, screeningGap } from '../lib/eveningPlanner';
 
 type View = 'posters' | 'compact';
 type Grouping = 'time' | 'movie';
 const defaults = (): MovieFilters => ({ selectedCity:'Amsterdam', selectedTheaters:[], ...defaultLanguageFilters, selectedSpecials:[], startDate:getCurrentDateInAmsterdam(), endDate:getCurrentDateInAmsterdam(), startTime:getCurrentTimeInAmsterdam(), endTime:'23:59' });
-const validFilters = (value: unknown): value is MovieFilters => {
-  if (!value || typeof value !== 'object') return false;
-  const f = value as MovieFilters;
-  if (f.finishBefore != null && (typeof f.finishBefore !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(f.finishBefore))) return false;
-  if (f.movieListIds !== undefined && (!Array.isArray(f.movieListIds) || !f.movieListIds.every(id => typeof id === 'string'))) return false;
-  if (f.watchlistOnly !== undefined && typeof f.watchlistOnly !== 'boolean') return false;
-  if (f.languageMatchMode !== undefined && f.languageMatchMode !== 'any' && f.languageMatchMode !== 'all') return false;
-  return (f.selectedCity === null || typeof f.selectedCity === 'string') && ['selectedTheaters','selectedSubtitleLanguages','selectedSpokenLanguages','selectedSpecials'].every(key => Array.isArray((f as unknown as Record<string, unknown>)[key]) && ((f as unknown as Record<string, string[]>)[key]).every(item => typeof item === 'string')) && ['startDate','endDate','startTime','endTime'].every(key => (f as unknown as Record<string, unknown>)[key] === null || typeof (f as unknown as Record<string, unknown>)[key] === 'string');
-};
 const refreshTimeWindow = (f: MovieFilters): MovieFilters => {
   const today = getCurrentDateInAmsterdam();
   const stale = !f.startDate || f.startDate < today;
-  const startTime = stale || f.startDate === today || !f.startTime ? getCurrentTimeInAmsterdam() : f.startTime;
+  const currentTime = getCurrentTimeInAmsterdam();
+  const startTime = stale ? currentTime : f.startDate === today && f.startTime && f.startTime < currentTime
+    ? currentTime : f.startTime;
   return {...f, startDate: stale ? today : f.startDate, endDate: !f.endDate || f.endDate < today ? today : f.endDate, startTime, endTime: !f.endTime || (startTime && f.endTime < startTime) ? '23:59' : f.endTime};
 };
 const loadFilters = () => {
@@ -218,12 +214,33 @@ export default function CinemaSchedule() {
     {movieLists.error && <p className="cc-error" role="alert">{movieLists.error}</p>}
     {page === 'watchlist' ? <SavedFilms films={visibleFilms} onRemoveFilm={id => removeFilm(watchlistId, id)} saved={visibleSaved} onMarkWatched={markWatched} cities={cities} city={filters.selectedCity} onRemove={id => setSaved(prev => prev.filter(s => s.showtimeId!==id))} onSave={toggleSave} onPlan={planScreening} onBrowse={() => setPage('schedule')}/> : page === 'notifications' ? <NotificationsPage enabled={reminders.enabled} unread={notifications.unread} refreshCount={notifications.refresh}/> : page === 'lists' ? <MovieLists store={movieLists} visibleWatchlist={visibleFilms} isWatched={isWatchedMovie} isHidden={isHiddenMovie} selectedId={selectedListId} onSelect={setSelectedListId} onBrowse={() => setPage('search')} onWatchlist={() => setPage('watchlist')}/> : page === 'search' ? <FilmSearch {...catalogueProps}/> : page === 'now-showing' ? <NowShowing {...catalogueProps}/> : page === 'upcoming' ? <ComingSoon {...catalogueProps}/> : <>
       <button className="cc-mobile-filters" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(v => !v)}><SlidersHorizontal size={17}/> {filtersOpen ? 'Hide filters' : 'Filters & search'}</button>
-      <div className="cc-layout"><div className={filtersOpen ? 'cc-filter-rail is-open' : 'cc-filter-rail'}><ScheduleFilters showCinemaLists movieLists={programmeLists} filters={filters.movieListIds ? {...filters, movieListIds:selectedLists.map(list => list.id)} : filters} cities={cities} query={query} languages={languages} specials={specials} loading={citiesLoading} onQuery={setQuery} onChange={setFilters} onReset={reset}/>{cityError && <p className="cc-error">{cityError} <button onClick={() => setRetry(v => v+1)}>Retry</button></p>}</div>
+      <div className="cc-layout"><div className={filtersOpen ? 'cc-filter-rail is-open' : 'cc-filter-rail'}><ScheduleFilters showCinemaLists movieLists={programmeLists} filters={filters.movieListIds ? {...filters, movieListIds:selectedLists.map(list => list.id)} : filters} cities={cities} query={query} languages={languages} specials={specials} loading={citiesLoading} onQuery={setQuery} onChange={setFilters} onReset={reset}/>
+        <ProgrammePresets filters={filters} query={query} onApply={(next, search) => {
+          setFilters(next); setQuery(search); setSelected(null);
+        }}/>{cityError && <p className="cc-error">{cityError} <button onClick={() => setRetry(v => v+1)}>Retry</button></p>}</div>
       <section className="cc-programme" aria-label="Programme">
         <div className="cc-datebar">
           <span className="cc-selected-date">{dateLabel(filters.startDate || getCurrentDateInAmsterdam())}{filters.endDate!==filters.startDate && filters.endDate ? ` – ${dateLabel(filters.endDate)}` : ''}</span>
           <div className="cc-date-shortcuts"><button aria-label="Previous day" title="Previous day" onClick={() => chooseDate(shiftDate(filters.startDate || getCurrentDateInAmsterdam(),-1))}><ArrowLeft size={16}/></button><button className={filters.startDate===getCurrentDateInAmsterdam() && filters.endDate===filters.startDate?'active':''} onClick={() => chooseDate(getCurrentDateInAmsterdam())}>Today</button><button className={filters.startDate===shiftDate(getCurrentDateInAmsterdam(),1) && filters.endDate===filters.startDate?'active':''} onClick={() => chooseDate(shiftDate(getCurrentDateInAmsterdam(),1))}>Tomorrow</button><button aria-label="Next day" title="Next day" onClick={() => chooseDate(shiftDate(filters.startDate || getCurrentDateInAmsterdam(),1))}><ArrowRight size={16}/></button></div>
           <div className="cc-programme-controls"><div className="cc-grouping-control"><select aria-label="Group screenings by" value={grouping} onChange={event => setGrouping(event.target.value as Grouping)}><option value="time">By start time</option><option value="movie">By movie</option></select><ChevronDown size={14} aria-hidden="true"/></div><div className="cc-view-switch" aria-label="Display mode">{(['posters','compact'] as View[]).map(v => <button key={v} aria-pressed={view===v} className={view===v?'active':''} onClick={() => setView(v)}>{v[0].toUpperCase()+v.slice(1)}</button>)}</div></div>
+        </div>
+        <div className="cc-programme-filter-bar">
+          <label>Date shortcuts <select value="" onChange={event => {
+            const period = event.currentTarget.value;
+            if (!isRelativeDate(period)) return;
+            const today = getCurrentDateInAmsterdam();
+            const dates = programmeDates(period, today);
+            setFilters(current => ({...current, ...dates,
+              startTime: dates.startDate === today && dates.endDate === today ? getCurrentTimeInAmsterdam() : null,
+              endTime:'23:59'}));
+          }}>
+            <option value="" disabled>Choose dates</option>
+            {Object.entries(relativeDates).map(([key, title]) => <option key={key} value={key}>{title}</option>)}
+          </select></label>
+          <ActiveProgrammeFilters filters={filters} query={query} cities={cities} lists={programmeLists}
+            listIds={selectedLists.map(list => list.id)} clearQuery={() => setQuery('')}
+            clearDates={() => chooseDate(getCurrentDateInAmsterdam())}
+            onChange={patch => setFilters(current => ({...current, ...patch}))}/>
         </div>
         <p className="cc-programme-count" aria-live="polite">{loading ? 'Finding screenings…' : `${visible.length} screening${visible.length===1 ? "" : "s"} · ${new Set(visible.map(s => s.movie.id)).size} film${new Set(visible.map(s => s.movie.id)).size===1 ? "" : "s"}`}</p>
         <button className="cc-text-button cc-double-bill-toggle" aria-pressed={doubleBills} onClick={() => {
