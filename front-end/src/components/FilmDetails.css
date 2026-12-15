@@ -29,9 +29,28 @@
 .cc-detail-credits { flex: 0 0 28%; margin: 0; display: grid; gap: 14px; }
 .cc-detail-credits dt { font: 600 11px/1.4 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--wine); }
 .cc-detail-credits dd { margin: 4px 0 0; font: 14px/1.55 var(--sans); }
-.cc-detail-showtimes-toggle { margin: 0 var(--inset); border-top: 1px solid var(--rule); }
+.cc-detail-showtimes-toggle {
+  margin: 0 var(--inset);
+  border-top: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 18px;
+  flex-wrap: wrap;
+}
+.cc-detail-showtimes-toggle:empty { display: none; }
+.cc-film-dialog .cc-detail-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 0;
+  font: 14px/1.45 var(--sans);
+  color: var(--muted);
+}
+.cc-detail-count svg { flex: none; color: var(--wine); }
 .cc-app .cc-detail-showtimes-toggle button {
-  display: flex; width: 100%; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
   padding: 18px 0; color: var(--wine); font: 600 15px var(--sans);
 }
 .cc-detail-showtimes-toggle button[aria-expanded=true] svg { transform: rotate(180deg); }
@@ -40,6 +59,10 @@
   .cc-detail-story { flex-direction: column; gap: 16px; }
   .cc-detail-credits { gap: 10px; }
   .cc-film-dialog .cc-detail-synopsis { font-size: 16px; }
+}
+@media (max-width: 610px) {
+  .cc-app .cc-detail-showtimes-toggle button { width: 100%; padding-block: 12px 18px; }
+  .cc-film-dialog .cc-detail-count { padding-bottom: 4px; }
 }
 @media (max-width: 540px) {
   .cc-app .cc-film-dialog .cc-dialog-close { padding: 8px; right: 8px; top: 8px; }

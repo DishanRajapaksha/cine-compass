@@ -45,7 +45,7 @@
   text-transform: uppercase;
   color: var(--wine);
 }
-.cc-detail-hero .cc-detail-eyebrow, .cc-film-dialog .cc-detail-count { color: #ffdda2; }
+.cc-detail-hero .cc-detail-eyebrow { color: #ffdda2; }
 .cc-film-dialog .cc-detail-intro h2 {
   font: bold clamp(32px, 4vw, 52px)/1.04 Georgia, serif;
   letter-spacing: -.035em;
@@ -53,8 +53,6 @@
   margin: 10px 0 14px;
 }
 .cc-film-dialog .cc-detail-meta { color: inherit; font: 15px/1.5 var(--sans); margin: 0; }
-.cc-film-dialog .cc-detail-count { display: flex; align-items: center; gap: 7px; margin: 14px 0 0; font: 14px/1.4 var(--sans); }
-.cc-detail-count svg { flex: none; }
 
 /* Some listings supply a landscape cover instead of a portrait poster. */
 .cc-detail-hero.is-wide {
@@ -91,7 +89,7 @@
   .cc-detail-hero:not(.is-wide) .cc-detail-copy { padding-top: 18px; min-width: 0; }
   .cc-film-dialog .cc-detail-intro h2 { font-size: clamp(23px, 6.7vw, 32px); margin: 6px 0 10px; }
   .cc-detail-eyebrow { font-size: 10px; }
-  .cc-film-dialog :is(.cc-detail-count,.cc-detail-meta) { font-size: 13px; }
+  .cc-film-dialog .cc-detail-meta { font-size: 13px; }
   .cc-detail-hero.is-wide { display: block; padding: 0; min-height: 0; }
   .cc-detail-hero.is-wide .cc-detail-poster { position: relative; inset: auto; display: block; width: 100%; aspect-ratio: 16/9; }
   .cc-detail-hero.is-wide .cc-detail-poster img { mask-image: linear-gradient(black 70%, transparent); }

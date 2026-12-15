@@ -1,8 +1,8 @@
 import { viewingLanguages } from '../lib/viewingDiary';
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, X } from 'lucide-react';
 import { City, Movie, ReservationState, SavedShowtime } from '../types/Movie';
-import { amsterdamDate, dateLabel, screeningTime, Screening } from '../lib/schedule';
+import { amsterdamDate, dateLabel, publishedScreeningLabel, screeningTime, Screening } from '../lib/schedule';
 import FilmHero from './FilmHero';
 import FilmDescription from './FilmDescription';
 import FilmShowtimes from './FilmShowtimes';
@@ -49,7 +49,7 @@ export default function FilmDetails({
       <X size={21}/>
     </button>
     <div className="cc-detail-scroll">
-      <FilmHero key={movie.poster_path} movie={movie} label={label} publishedCount={publishedCount}>
+      <FilmHero key={movie.poster_path} movie={movie} label={label}>
         {screening && showtime && <section className="cc-detail-screening" aria-label="Selected screening">
           <div className="cc-detail-screening-line">
             <strong>{screeningTime(showtime.startDate)} – {screeningTime(showtime.endDate)}</strong>
@@ -70,11 +70,14 @@ export default function FilmDetails({
           {movie.cast.length > 0 && <div><dt>Cast</dt><dd>{movie.cast.join(', ')}</dd></div>}
         </dl>}
       </div>
-      {!alternatives && <div className="cc-detail-showtimes-toggle">
-        <button aria-expanded={showtimesOpen} onClick={() => setShowtimesOpen(value => !value)}>
+      <div className="cc-detail-showtimes-toggle">
+        {publishedCount !== undefined && <p className="cc-detail-count">
+          <CalendarDays size={16} aria-hidden="true"/>{publishedScreeningLabel(publishedCount)}
+        </p>}
+        {!alternatives && <button aria-expanded={showtimesOpen} onClick={() => setShowtimesOpen(value => !value)}>
           {showtimesOpen ? 'Hide all showtimes' : 'All showtimes for this film'} <ChevronDown size={18} aria-hidden="true"/>
-        </button>
-      </div>}
+        </button>}
+      </div>
       {showtimesOpen && <FilmShowtimes alternativeTo={alternatives ? showtime : undefined} movieId={movie.id}
         movieTitle={movie.title} cities={cities} initialCity={city} saved={saved} onSave={onSave} onPlan={onPlan}/>}
     </div>

@@ -1,12 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { CalendarDays, Maximize2, X } from 'lucide-react';
+import { Maximize2, X } from 'lucide-react';
 import { Movie } from '../types/Movie';
-import { formatDuration, languageName, publishedScreeningLabel } from '../lib/schedule';
+import { formatDuration, languageName } from '../lib/schedule';
 import './FilmHero.css';
 
-type Props = { movie: Movie; label?: string; publishedCount?: number; children?: React.ReactNode };
+type Props = { movie: Movie; label?: string; children?: React.ReactNode };
 
-export default function FilmHero({movie, label, publishedCount, children}: Props) {
+export default function FilmHero({movie, label, children}: Props) {
   const viewer = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState(false);
   const [wide, setWide] = useState(false);
@@ -33,9 +33,6 @@ export default function FilmHero({movie, label, publishedCount, children}: Props
         <h2 id="cc-detail-title">{movie.title}</h2>
         <p className="cc-detail-meta">{[movie.releaseYear || null,
           movie.duration ? formatDuration(movie.duration) : 'Duration not listed', languages].filter(Boolean).join(' · ')}</p>
-        {publishedCount !== undefined && <p className="cc-detail-count">
-          <CalendarDays size={16} aria-hidden="true"/>{publishedScreeningLabel(publishedCount)}
-        </p>}
       </div>
       {children}
     </div>

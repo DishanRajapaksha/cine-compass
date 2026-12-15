@@ -218,7 +218,10 @@ test('film details shows artwork, readable language, screening actions, and a mi
   fireEvent.click(screen.getByRole('button',{name:'Perfect Days'}));
   const dialog=screen.getByRole('dialog',{name:'Perfect Days'});
   expect(within(dialog).getByText('2023 · 2h 3m · Japanese')).toBeInTheDocument();
-  expect(within(dialog).getByText('1 upcoming screening in date range')).toBeVisible();
+  const count = within(dialog).getByText('1 upcoming screening in date range');
+  expect(count).toBeVisible();
+  expect(count.closest('header')).toBeNull();
+  expect(count.nextElementSibling).toHaveTextContent('All showtimes for this film');
   const actions = within(within(dialog).getByRole('group',{name:'Film and screening actions'}));
   for (const name of ['Save film to watchlist','Add to list: Perfect Days','Add a viewing','Save showtime','Plan before','Plan after']) {
     expect(actions.getByRole('button',{name})).toBeVisible();
