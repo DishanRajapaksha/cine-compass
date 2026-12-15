@@ -36,7 +36,7 @@
   max-width: 70ch;
 }
 
-.cc-app .cc-subpage .cc-primary:hover:not(:disabled) {
+.cc-app .cc-primary:hover:not(:disabled) {
   background-color: #542027;
   color: var(--paper);
 }
