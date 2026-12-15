@@ -179,12 +179,46 @@ test('switches to one compact layout with no posters and preserves saved screeni
   expect(screen.getByRole('tab',{name:'Movies 1'})).toBeInTheDocument();
 });
 
+test('a list label inside the native film dialog stays mounted until its checkbox activates', async () => {
+  localStorage.setItem(movieListsKey,JSON.stringify([{id:'club',name:'Film club',films:[]}]));
+  render(<App/>);
+  fireEvent.click(await screen.findByRole('button',{name:'Perfect Days'}));
+  const dialog = screen.getByRole('dialog',{name:'Perfect Days'});
+  const modal = within(dialog);
+  fireEvent.click(modal.getByRole('button',{name:'Add to list: Perfect Days'}));
+  const label = modal.getByText('Film club');
+  fireEvent.mouseDown(label);
+  fireEvent.blur(modal.getByRole('checkbox',{name:'Hidden'}),{relatedTarget:dialog});
+  expect(label).toBeVisible();
+  fireEvent.click(label);
+  expect(modal.getByRole('checkbox',{name:'Film club'})).toBeChecked();
+  expect(storedFilms('club')).toMatchObject([{id:'film',title:'Perfect Days'}]);
+});
+
+test('only future saved starts contribute to the showtimes tab', async () => {
+  const entry = {movieId:'film',movieTitle:'Perfect Days',posterPath:'',theaterId:'eye',theaterName:'Eye',
+    theaterCity:'Amsterdam',ticketingUrl:null,endDate:'2026-10-01T20:00:00Z'};
+  localStorage.setItem('cineville_saved_showtimes', JSON.stringify([
+    {...entry,showtimeId:'past',startDate:'2026-09-30T12:00:00Z'},
+    {...entry,showtimeId:'started',startDate:'2026-10-01T12:00:00Z'},
+    {...entry,showtimeId:'future',startDate:'2026-10-01T18:00:00Z'}
+  ]));
+  render(<App/>);
+  await screen.findByRole('button',{name:'Perfect Days'});
+  fireEvent.click(screen.getByRole('button',{name:'Watchlist'}));
+  fireEvent.click(screen.getByRole('tab',{name:'Saved showtimes 1'}));
+  expect(screen.getByRole('heading',{name:'Expired showtimes'})).toBeVisible();
+  expect(screen.getByRole('article',{name:'Saved screening for Perfect Days at 20:00'})).toBeVisible();
+});
+
 test('film details shows artwork, readable language, screening actions, and a missing-poster fallback',async () => {
   render(<App/>);
   await screen.findByRole('button',{name:'Perfect Days'});
+  expect(screen.queryByText(/upcoming screening.*in date range/)).toBeNull();
   fireEvent.click(screen.getByRole('button',{name:'Perfect Days'}));
   const dialog=screen.getByRole('dialog',{name:'Perfect Days'});
   expect(within(dialog).getByText('2023 · 2h 3m · Japanese')).toBeInTheDocument();
+  expect(within(dialog).getByText('1 upcoming screening in date range')).toBeVisible();
   const poster=within(dialog).getByRole('img',{name:'Perfect Days poster'});
   expect(poster).toHaveAttribute('src','https://example.com/poster.jpg');
   fireEvent.click(within(dialog).getByRole('button',{name:'Save'}));
@@ -493,9 +527,10 @@ test('upgrades existing past saved screenings into a deduplicated film watchlist
   await waitFor(() => expect(storedFilms(watchlistId)).toMatchObject([{id:'film',title:'Perfect Days',duration:123,spokenLanguages:['ja'],availableSubtitles:['en']}]));
   fireEvent.click(screen.getByRole('button',{name:'Watchlist'}));
   expect(screen.queryByText('Past saved screening')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('tab',{name:'Saved showtimes 2'}));
+  fireEvent.click(screen.getByRole('tab',{name:'Saved showtimes 0'}));
   expect(screen.queryByText('Past saved screening')).not.toBeInTheDocument();
   expect(screen.getByText('No upcoming saved showtimes.')).toBeInTheDocument();
+  expect(screen.getByRole('heading',{name:'Expired showtimes'})).toBeVisible();
   const toggle=screen.getByRole('button',{name:'Show expired showtimes'});
   expect(toggle).toHaveAttribute('aria-expanded','false');
   fireEvent.click(toggle);

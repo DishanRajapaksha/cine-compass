@@ -3,12 +3,12 @@ import { savedFilm } from '../lib/movieLists';
 import React, { useState } from 'react';
 import { Bookmark, Film } from 'lucide-react';
 import { Movie } from '../types/Movie';
-import { formatDuration, languageName, publishedScreeningLabel } from '../lib/schedule';
+import { formatDuration, languageName } from '../lib/schedule';
 import { plainDescription } from './ScreeningRow';
 import ImdbLink from './ImdbLink';
 
-type Props = {movie:Movie;count?:number;publishedCount?:number;releaseLabel?:string;compact:boolean;saved:boolean;watched?:boolean;description?:React.ReactNode;onDetails?:()=>void;onToggleFilm:()=>void};
-export default function MovieGroupSummary({movie,count,publishedCount,releaseLabel,description,compact,saved,watched,onDetails,onToggleFilm}:Props) {
+type Props = {movie:Movie;count?:number;releaseLabel?:string;compact:boolean;saved:boolean;watched?:boolean;description?:React.ReactNode;onDetails?:()=>void;onToggleFilm:()=>void};
+export default function MovieGroupSummary({movie,count,releaseLabel,description,compact,saved,watched,onDetails,onToggleFilm}:Props) {
   const [posterFailed,setPosterFailed] = useState(false);
   return <div className={`cc-movie-summary${compact ? ' is-compact-summary' : ''}`}>
     {!compact && (onDetails ? <button className="cc-movie-summary-poster" onClick={onDetails} aria-label={`Details for ${movie.title}`} title={`Details for ${movie.title}`}>
@@ -18,7 +18,7 @@ export default function MovieGroupSummary({movie,count,publishedCount,releaseLab
     </div>)}
     <div className="cc-movie-summary-info">
       <h3>{onDetails ? <button onClick={onDetails}>{movie.title}</button> : movie.title}</h3>
-      <p className="cc-movie-summary-meta">{[movie.releaseYear,movie.duration ? formatDuration(movie.duration) : null,movie.spokenLanguages.map(languageName).join(', ')].filter(Boolean).join(' · ')}<span>{releaseLabel || (count !== undefined ? `${count} screening${count === 1 ? '' : 's'}` : '')}</span>{publishedCount !== undefined && <span>{publishedScreeningLabel(publishedCount)}</span>}</p>
+      <p className="cc-movie-summary-meta">{[movie.releaseYear,movie.duration ? formatDuration(movie.duration) : null,movie.spokenLanguages.map(languageName).join(', ')].filter(Boolean).join(' · ')}<span>{releaseLabel || (count !== undefined ? `${count} screening${count === 1 ? '' : 's'}` : '')}</span></p>
       {description !== undefined ? description : movie.overview && <p className="cc-movie-summary-description">{plainDescription(movie.overview)}</p>}
       <div className="cc-movie-summary-actions">
         <ImdbLink title={movie.title} year={movie.releaseYear}/>

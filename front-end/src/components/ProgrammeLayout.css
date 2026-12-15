@@ -26,10 +26,6 @@
 .cc-app .cc-programme-count { font-size: 13px; color: var(--muted); }
 .cc-app .cc-programme .cc-screening:not(.is-compact) .cc-screening-time { padding-top: 0; }
 .cc-screening .cc-screening-time { font-variant-numeric: tabular-nums; }
-.cc-screening .cc-screening-time > strong + strong {
-  color: var(--muted);
-  font: 500 15px/1.5 var(--sans);
-}
 .cc-screening:not(.is-compact) .cc-venue > .cc-cinema-name {
   font-size: clamp(18px, 1.65vw, 25px);
   letter-spacing: -.02em;

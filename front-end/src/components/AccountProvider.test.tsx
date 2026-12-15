@@ -5,6 +5,7 @@ import {api,ApiError} from '../services/accountService';
 import {cinemaListsKey,setPreference,snapshot} from '../lib/accountStorage';
 import { movieListsKey } from '../lib/movieLists';
 import CinemaLists from './CinemaLists';
+import AccountSettings from './AccountSettings';
 import ImdbSettings from './ImdbSettings';
 jest.mock('../services/accountService',()=>({api:jest.fn(),resetCsrf:jest.fn(),ApiError:jest.requireActual('../services/accountService').ApiError}));
 const request=api as jest.Mock;
@@ -57,6 +58,21 @@ test('snapshots exclude credentials and temporary dates and times',()=>{
   localStorage.setItem('cinecompass_omdb_key','private-key');localStorage.setItem('cinecompass_imdb_cache','cache');
   localStorage.setItem('cinecompass_schedule_filters',JSON.stringify({selectedCity:'Amsterdam',startDate:'2026-10-02',endDate:'2026-10-02',startTime:'12:00',endTime:'23:59'}));
   const values=snapshot();expect(Object.keys(values)).toEqual(['cinecompass_schedule_filters']);expect(JSON.parse(values.cinecompass_schedule_filters)).toEqual({selectedCity:'Amsterdam',startDate:null,endDate:null,startTime:null,endTime:null});
+});
+
+test('account settings hide device controls and only request a replacement key on demand', async () => {
+  request.mockImplementation(async path => {
+    if (path === '/auth/me') return {user:{id:'alice',name:'Alice'}};
+    if (path === '/settings') return {userId:'alice',revision:2,values:{},omdbConfigured:true};
+  });
+  render(<AccountProvider><AccountSettings/><ImdbSettings/></AccountProvider>);
+  await screen.findByText('Key saved.');
+  expect(screen.queryByText('Settings on this device')).toBeNull();
+  expect(screen.queryByLabelText('OMDb API key')).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Replace key'}));
+  expect(screen.getByLabelText('OMDb API key')).toHaveValue('');
+  fireEvent.click(screen.getByRole('button',{name:'Cancel'}));
+  expect(screen.queryByLabelText('OMDb API key')).toBeNull();
 });
 
 test('copies a device key to the account and removes the account key separately', async () => {

@@ -50,7 +50,7 @@ Both Now showing and Coming soon support ascending and descending sorting by tit
 
 The **Coming soon** tab loads Cineville's upcoming catalogue from `POST /productions/search`, follows pagination, and groups films by release week. Search titles, read the full synopsis directly on each card, or use **Find showtimes** to check actual published screenings with independent city and language filters. Expected release dates are catalogue dates, not confirmation of a screening at a particular cinema.
 
-Save an upcoming film to the existing Movies watchlist before any screenings are published. This saves the film only; individual screenings remain separate in Saved showtimes. Films marked watched are excluded from Coming soon. Upcoming catalogue data loads live and uses the same English-first, Dutch-fallback metadata normalization as the programme.
+Save an upcoming film to the existing Movies watchlist before any screenings are published. This saves the film only; individual screenings remain separate in Saved showtimes. The tab counts only upcoming starts. Open **Show expired showtimes** to see past entries. Films marked watched are excluded from Coming soon. Upcoming catalogue data loads live and uses the same English-first, Dutch-fallback metadata normalization as the programme.
 
 ## Movie lists
 
@@ -74,11 +74,11 @@ Open **More pages → Notifications** to see the inbox. It groups showtimes by f
 
 ## Sync behavior
 
-Guest settings remain separately saved on this device and are restored on sign-out. Signing in loads account settings. Settings → Settings on this device → Import guest settings replaces account settings with that guest snapshot. Changes save after a short delay.
+Guest settings remain separately saved on this device and are restored on sign-out. Signing in loads account settings. Changes save after a short delay.
 
-Filters, display mode, cinema order, planner preferences, movie lists, screening reminders, and saved screenings sync. Dates, time windows, search text, API caches, and the OMDb key do not. Signed-in users can store an OMDb key encrypted in the database under **Settings → IMDb**. CineCompass uses that key for server-side lookups and only reports whether it is configured. Keys saved as a guest stay in the browser and can be copied to the account from Settings. The active account cache is cleared if its session cannot be restored; account data remains on the server.
+Filters, display mode, cinema order, planner preferences, movie lists, screening reminders, and saved screenings sync. Dates, time windows, search text, API caches, and the OMDb key do not. Signed-in users can store an OMDb key encrypted in the database under **Settings → IMDb**. CineCompass uses that key for server-side lookups and only reports whether it is configured. Choose **Replace key** to enter a new one. Keys saved as a guest stay in the browser and can be copied to the account from Settings. The active account cache is cleared if its session cannot be restored; account data remains on the server.
 
-Saves include the expected account ID and revision. Conflicting edits are rejected rather than silently overwritten. Reload account settings discards unsynced changes and loads the server version. Concurrent list edits are not merged in this initial implementation. Offline changes retry while the page stays open and when connectivity returns; there is no persistent offline upload queue. A session switch in another tab reloads this tab to prevent mixing accounts.
+Saves include the expected account ID and revision. Conflicting edits are rejected rather than silently overwritten. Reloading the page discards unsynced changes and loads the server version. Concurrent list edits are not merged in this initial implementation. Offline changes retry while the page stays open and when connectivity returns; there is no persistent offline upload queue. A session switch in another tab reloads this tab to prevent mixing accounts.
 
 ## Cineville REST and MCP
 

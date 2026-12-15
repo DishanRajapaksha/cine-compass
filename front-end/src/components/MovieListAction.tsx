@@ -61,7 +61,10 @@ export default function MovieListAction({film}: {film: SavedFilm}) {
 
   const options = lists.map(list => ({list, selected: list.films.some(entry => entry.id === film.id)}));
   return <div ref={root} className="cc-movie-list-action" onBlur={event => {
-    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    // Native dialogs receive focus between pressing a label and activating its checkbox.
+    // Outside pointer presses are already handled above. Keep the label mounted for the click.
+    const next = event.relatedTarget;
+    if (next && next !== event.currentTarget.closest('dialog') && !event.currentTarget.contains(next)) setOpen(false);
   }} onKeyDown={event => {
     if (!open || event.key !== 'Escape') return;
     event.preventDefault();

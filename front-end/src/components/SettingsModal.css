@@ -60,11 +60,6 @@
   font-size: 14px;
 }
 
-.cc-account-session + details {
-  border-top: 1px solid var(--rule);
-  padding-top: 8px;
-}
-
 .cc-preferences-body section p {
   margin: 8px 0;
   color: var(--muted);

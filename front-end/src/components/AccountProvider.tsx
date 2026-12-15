@@ -1,10 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Account, api, ApiError, resetCsrf, Settings } from '../services/accountService';
-import { movieListsKey, normalizeMovieListSettings, readMovieLists } from '../lib/movieLists';
+import { normalizeMovieListSettings } from '../lib/movieLists';
 import OpeningScreen from './OpeningScreen';
 import { applySettings, settingsEvent, snapshot } from '../lib/accountStorage';
 
-type AccountState = {user:Account|null;status:string;error:string;busy:boolean;login:()=>Promise<void>;logout:()=>Promise<void>;reload:()=>Promise<void>;importGuest:()=>Promise<void>;
+type AccountState = {user:Account|null;status:string;error:string;busy:boolean;login:()=>Promise<void>;logout:()=>Promise<void>;
   omdb:{enabled:boolean; revision:number}; setOmdbEnabled:(userId:string, enabled:boolean)=>void};
 const AccountContext = createContext<AccountState | null>(null);
 export const useAccount = () => useContext(AccountContext);
@@ -84,10 +84,6 @@ export default function AccountProvider({children}:{children:React.ReactNode}) {
       window.location.assign('/api/auth/login');
     }),
     logout:()=>run(async()=>{if(writing.current) throw new Error('Wait for settings to finish saving, then sign out.');await api('/auth/logout','POST',{});resetCsrf();restoreGuest();setStatus('');}),
-    reload:()=>run(async()=>{if(current.current) await load(current.current);}),
-    importGuest:()=>run(async()=>{
-      const values = {...guest.current, [movieListsKey]: JSON.stringify(readMovieLists(guest.current))};
-      applySettings(values);setWorkspace(n=>n+1);window.dispatchEvent(new Event(settingsEvent));
-    })};
+  };
   return <AccountContext.Provider value={state}>{ready ? <React.Fragment key={workspace}>{children}</React.Fragment> : <OpeningScreen/>}</AccountContext.Provider>;
 }

@@ -15,14 +15,6 @@ export default function AccountSettings() {
         <p>Signed in as <strong>{account.user.name}</strong>.</p>
         <button className="cc-text-button" disabled={account.busy} onClick={account.logout}>Sign out</button>
       </div>
-      <details>
-        <summary>Settings on this device</summary>
-        <p>Replace account settings with the guest preferences saved on this device, or reload the latest account settings. Reloading discards unsynced changes.</p>
-        <div className="cc-account-actions">
-          <button className="cc-text-button" disabled={account.busy} onClick={account.importGuest}>Import guest settings</button>
-          <button className="cc-text-button" disabled={account.busy} onClick={account.reload}>Reload account settings</button>
-        </div>
-      </details>
     </> : <>
       <p>Sign in with Heimdall to sync your lists, saved screenings and preferences across devices.</p>
       <button className="cc-primary" disabled={account.busy} onClick={account.login}>Sign in with Heimdall</button>
