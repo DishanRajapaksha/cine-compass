@@ -1,0 +1,87 @@
+.cc-film-actions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 var(--inset);
+}
+.cc-detail-hero + .cc-film-actions { margin-top: 20px; }
+.cc-film-actions .cc-movie-list-action { min-width: 0; }
+.cc-app .cc-film-actions > :is(button, a), .cc-app .cc-film-actions .cc-movie-list-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  height: 100%;
+  padding: 9px 12px;
+  background: var(--card);
+  color: var(--wine);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  font: 600 13px/1.3 var(--sans);
+  text-decoration: none;
+  text-align: left;
+  white-space: normal;
+}
+.cc-film-actions > :is(button,a) svg, .cc-film-actions .cc-movie-list-trigger svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  stroke-width: 1.7;
+}
+.cc-film-actions .cc-list-picker-arrow { display: none; }
+.cc-film-actions .cc-imdb-link { flex-direction: row-reverse; }
+.cc-app .cc-film-actions > .cc-imdb-link { justify-content: flex-end; }
+.cc-film-actions .cc-imdb-link svg { display: block; }
+.cc-app .cc-film-actions > :is(button,a):hover, .cc-app .cc-film-actions .cc-movie-list-trigger:hover {
+  border-color: var(--wine);
+  background: #fff4e2;
+}
+.cc-app .cc-film-actions > button:is([aria-pressed=true],[aria-expanded=true]),
+.cc-app .cc-film-actions .cc-movie-list-trigger:is([aria-expanded=true],[data-selected=true]) {
+  color: var(--card);
+  background: var(--wine);
+  border-color: var(--wine);
+}
+.cc-film-actions > :is(.cc-cinema-directions,.cc-film-choices) {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: #ede2d4;
+  font: 13px var(--sans);
+}
+.cc-film-actions .cc-cinema-directions a, .cc-film-choices .cc-copy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font: 500 13px var(--sans);
+}
+.cc-film-choices .cc-field { flex: 1 0 100%; min-width: 0; }
+@media (min-width: 811px) {
+  .cc-film-actions:has(> :nth-child(11):not(.cc-film-choices,.cc-cinema-directions)) {
+    grid-template-columns: repeat(4, minmax(0,1fr));
+  }
+}
+@media (max-width: 810px) {
+  .cc-film-actions { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .cc-film-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .cc-app .cc-film-actions > :is(button,a), .cc-app .cc-film-actions .cc-movie-list-trigger {
+    padding-inline: 9px;
+    gap: 7px;
+  }
+}
+@media (max-width: 365px) {
+  .cc-app .cc-film-actions > :is(button,a), .cc-app .cc-film-actions .cc-movie-list-trigger {
+    padding-inline: 6px;
+    gap: 5px;
+    font-size: 12px;
+  }
+}

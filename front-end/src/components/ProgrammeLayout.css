@@ -31,7 +31,7 @@
   letter-spacing: -.02em;
 }
 .cc-screening .cc-poster-button, .cc-app .cc-movie-summary-poster,
-.cc-catalogue-poster-art, .cc-watchlist-poster, .cc-list-film-art, .cc-detail-poster {
+.cc-catalogue-poster-art, .cc-watchlist-poster, .cc-list-film-art {
   border-radius: 6px;
   overflow: hidden;
   box-shadow: 0 2px 6px #331b1321;

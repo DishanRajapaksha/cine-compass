@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell } from 'lucide-react';
+import { Bell, SlidersHorizontal } from 'lucide-react';
 import { normalizeLanguageCodes } from '../lib/utils';
 import { LookAheadProps } from './NotificationLookAhead';
 import ReminderFilterDialog from './ReminderFilterDialog';
@@ -25,7 +25,7 @@ export default function ScreeningReminder({id, title, list = false, spokenLangua
       <Bell size={14} fill={active ? 'currentColor' : 'none'} aria-hidden="true"/> {label}
     </button>
     {active && <button ref={trigger} type="button" className="cc-text-button" aria-haspopup="dialog"
-      aria-label={`Reminder filters for ${title}`} onClick={() => setEditing(true)}>Reminder filters</button>}
+      aria-label={`Reminder filters for ${title}`} onClick={() => setEditing(true)}><SlidersHorizontal size={14} aria-hidden="true"/> Reminder filters</button>}
     {active && editing && createPortal(<ReminderFilterDialog {...options} id={id} title={title} scope={list ? 'listFilters' : 'filmFilters'}
       languages={normalizeLanguageCodes([...options.languages, ...spokenLanguages])}
       subtitleLanguages={normalizeLanguageCodes([...(options.subtitleLanguages ?? []), ...subtitleLanguages])}

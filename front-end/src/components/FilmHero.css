@@ -1,0 +1,144 @@
+.cc-detail-hero {
+  display: flex;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  padding: var(--inset) 60px var(--inset) var(--inset);
+  gap: clamp(20px,4vw,50px);
+  background: var(--marquee);
+  color: var(--card);
+}
+.cc-detail-hero:not(.is-wide)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(circle at 99% 105%, transparent 0 23px, #f5b6752b 24px, transparent 25px);
+  mask-image: linear-gradient(110deg, transparent 52%, black);
+}
+.cc-app .cc-detail-poster {
+  position: relative;
+  flex: 0 0 min(32%, 258px);
+  border-radius: 7px;
+  overflow: hidden;
+  cursor: zoom-in;
+  box-shadow: 0 14px 30px #1b07095c, 0 0 0 1px #ffedcf38;
+}
+.cc-detail-poster img { display: block; width: 100%; max-height: 48dvh; object-fit: contain; }
+.cc-detail-poster span, .cc-app .cc-artwork-viewer button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  bottom: 10px;
+  right: 10px;
+  padding: 9px;
+  border-radius: 50%;
+  color: white;
+  background: #150a0caa;
+}
+.cc-detail-poster:hover span, .cc-app .cc-artwork-viewer button:hover { background: var(--wine); color: white; }
+.cc-app .cc-detail-poster:focus-visible { outline: 3px solid #ffdda2; outline-offset: -4px; }
+.cc-detail-intro { min-width: 0; overflow-wrap: anywhere; }
+.cc-detail-eyebrow {
+  font: 600 11px/1.4 var(--sans);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--wine);
+}
+.cc-detail-hero .cc-detail-eyebrow, .cc-film-dialog .cc-detail-count { color: #ffdda2; }
+.cc-film-dialog .cc-detail-intro h2 {
+  font: bold clamp(32px, 4vw, 52px)/1.04 Georgia, serif;
+  letter-spacing: -.035em;
+  padding: 0;
+  margin: 10px 0 14px;
+}
+.cc-film-dialog .cc-detail-meta { color: inherit; font: 15px/1.5 var(--sans); margin: 0; }
+.cc-film-dialog .cc-detail-count { display: flex; align-items: center; gap: 7px; margin: 14px 0 0; font: 14px/1.4 var(--sans); }
+.cc-detail-count svg { flex: none; }
+
+/* Some listings supply a landscape cover instead of a portrait poster. */
+.cc-detail-hero.is-wide {
+  background: #2b1017;
+  min-height: clamp(270px, 34vw, 378px);
+  padding-right: var(--inset);
+}
+.cc-detail-hero.is-wide .cc-detail-poster {
+  position: absolute;
+  inset: 0 0 0 28%;
+  border-radius: 0;
+  box-shadow: none;
+}
+.cc-detail-hero.is-wide img { max-height: none; height: 100%; object-fit: cover; }
+.cc-detail-hero.is-wide .cc-detail-poster img {
+  mask-image: linear-gradient(90deg,transparent, #0003 24%, black 63%);
+}
+.cc-detail-hero.is-wide .cc-detail-intro { position: relative; width: 48%; text-shadow: 0 2px 8px #210813; }
+.cc-detail-hero.is-wide .cc-detail-poster span { right: 18px; bottom: 18px; }
+.cc-artwork-viewer {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  max-width: 96vw;
+  max-height: 94dvh;
+  background: transparent;
+}
+.cc-artwork-viewer::backdrop { background: #0d070af2; }
+.cc-detail-hero .cc-artwork-viewer img { width: 96vw; height: 94dvh; object-fit: contain; }
+.cc-app .cc-artwork-viewer button { top: 8px; bottom: auto; width: 44px; height: 44px; }
+@media (max-width: 620px) {
+  .cc-detail-hero { padding: 22px 16px; gap: 16px; }
+  .cc-detail-hero .cc-detail-poster { flex-basis: 36%; }
+  .cc-detail-hero:not(.is-wide) .cc-detail-copy { padding-top: 18px; min-width: 0; }
+  .cc-film-dialog .cc-detail-intro h2 { font-size: clamp(23px, 6.7vw, 32px); margin: 6px 0 10px; }
+  .cc-detail-eyebrow { font-size: 10px; }
+  .cc-film-dialog :is(.cc-detail-count,.cc-detail-meta) { font-size: 13px; }
+  .cc-detail-hero.is-wide { display: block; padding: 0; min-height: 0; }
+  .cc-detail-hero.is-wide .cc-detail-poster { position: relative; inset: auto; display: block; width: 100%; aspect-ratio: 16/9; }
+  .cc-detail-hero.is-wide .cc-detail-poster img { mask-image: linear-gradient(black 70%, transparent); }
+  .cc-detail-hero.is-wide .cc-detail-intro { width: auto; padding: 0 18px 20px; }
+  .cc-detail-hero.is-wide .cc-detail-poster span { bottom: 20px; right: 12px; }
+}
+@media (max-width: 365px) {
+  .cc-detail-hero:not(.is-wide):has(.cc-detail-poster) { display: grid; justify-items: center; gap: 0; text-align: center; }
+  .cc-detail-hero:not(.is-wide) .cc-detail-poster { width: 54%; }
+}
+
+.cc-detail-screening {
+  border-top: 1px solid #ffedd13d;
+  padding-top: 14px;
+  margin-top: 16px;
+}
+.cc-detail-screening-line, .cc-detail-screening-line > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+.cc-detail-screening-line strong {
+  font-size: clamp(22px, 2.25vw, 28px);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.cc-detail-screening-line > span { gap: 3px 7px; font-size: 17px; }
+.cc-detail-screening .cc-cinema-name:hover { color: #ffdda2; text-decoration: underline; }
+.cc-detail-screening .cc-cinema-name:focus-visible { outline-color: var(--card); }
+.cc-detail-screening p { font: 14px/1.45 var(--sans); margin: 6px 0 0; }
+.cc-detail-screening .cc-reservation-status { margin-top: 10px; font-family: var(--sans); }
+.cc-detail-screening .cc-reservation-status select { color: var(--ink); }
+@media (max-width: 620px) {
+  .cc-detail-hero:not(.is-wide):has(.cc-detail-poster) {
+    display: grid;
+    grid-template-columns: 36% minmax(0,1fr);
+    gap: 0 16px;
+  }
+  .cc-detail-hero:not(.is-wide):has(.cc-detail-poster) .cc-detail-intro { display: contents; }
+  .cc-detail-hero:not(.is-wide) .cc-detail-screening { grid-column: 1/-1; width: 100%; text-align: left; }
+  .cc-detail-screening { margin-top: 12px; padding-top: 12px; }
+  .cc-detail-screening-line { gap: 5px 12px; }
+  .cc-detail-screening-line > span { font-size: 16px; }
+  .cc-detail-screening p { font-size: 13px; }
+}
+@media (max-width: 365px) {
+  .cc-detail-hero:not(.is-wide):has(.cc-detail-poster) { grid-template-columns: minmax(0,1fr); }
+  .cc-detail-hero:not(.is-wide) .cc-detail-copy { padding-top: 14px; }
+}

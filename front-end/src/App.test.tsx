@@ -219,9 +219,23 @@ test('film details shows artwork, readable language, screening actions, and a mi
   const dialog=screen.getByRole('dialog',{name:'Perfect Days'});
   expect(within(dialog).getByText('2023 · 2h 3m · Japanese')).toBeInTheDocument();
   expect(within(dialog).getByText('1 upcoming screening in date range')).toBeVisible();
+  const actions = within(within(dialog).getByRole('group',{name:'Film and screening actions'}));
+  for (const name of ['Save film to watchlist','Add to list: Perfect Days','Add a viewing','Save showtime','Plan before','Plan after']) {
+    expect(actions.getByRole('button',{name})).toBeVisible();
+  }
+  fireEvent.click(actions.getByRole('button',{name:'Directions'}));
+  expect(actions.getByRole('link',{name:'Apple Maps'})).toBeVisible();
+  fireEvent.click(actions.getByRole('button',{name:'Share'}));
+  expect(actions.queryByRole('link',{name:'Apple Maps'})).toBeNull();
+  expect(actions.getByRole('button',{name:'Copy screening link'})).toBeVisible();
+  expect(actions.getByRole('button',{name:'Copy film link'})).toBeVisible();
+  fireEvent.click(within(dialog).getByRole('button',{name:'Enlarge artwork'}));
+  const artwork = screen.getByRole('dialog',{name:'Perfect Days artwork'});
+  fireEvent.click(within(artwork).getByRole('button',{name:'Close artwork'}));
+  expect(dialog).toBeVisible();
   const poster=within(dialog).getByRole('img',{name:'Perfect Days poster'});
   expect(poster).toHaveAttribute('src','https://example.com/poster.jpg');
-  fireEvent.click(within(dialog).getByRole('button',{name:'Save'}));
+  fireEvent.click(within(dialog).getByRole('button',{name:'Save showtime'}));
   expect(within(dialog).getByRole('button',{name:'Remove saved screening'})).toHaveAttribute('aria-pressed','true');
   fireEvent.error(poster);
   expect(within(dialog).queryByRole('img')).not.toBeInTheDocument();
@@ -570,7 +584,7 @@ test('film details can save a film without saving the selected screening',async 
   const dialog=screen.getByRole('dialog',{name:'Perfect Days'});
   fireEvent.click(within(dialog).getByRole('button',{name:'Save film to watchlist'}));
   expect(within(dialog).getByRole('button',{name:'Remove film from watchlist'})).toHaveAttribute('aria-pressed','true');
-  expect(within(dialog).getByRole('button',{name:'Save'})).toHaveAttribute('aria-pressed','false');
+  expect(within(dialog).getByRole('button',{name:'Save showtime'})).toHaveAttribute('aria-pressed','false');
   fireEvent.click(within(dialog).getByRole('button',{name:'Remove film from watchlist'}));
   expect(storedFilms(watchlistId)).toEqual([]);
 });
