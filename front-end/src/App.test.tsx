@@ -221,7 +221,7 @@ test('film details shows artwork, readable language, screening actions, and a mi
   const count = within(dialog).getByText('1 upcoming screening in date range');
   expect(count).toBeVisible();
   expect(count.closest('header')).toBeNull();
-  expect(count.nextElementSibling).toHaveTextContent('All showtimes for this film');
+  expect(count.nextElementSibling).toHaveTextContent('Find showtimes');
   const actions = within(within(dialog).getByRole('group',{name:'Film and screening actions'}));
   for (const name of ['Save film to watchlist','Add to list: Perfect Days','Add a viewing','Save showtime','Plan before','Plan after']) {
     expect(actions.getByRole('button',{name})).toBeVisible();
@@ -1006,8 +1006,15 @@ test('applies relative presets and clears individual filter chips', async () => 
   render(<App/>);
   await screen.findByRole('button',{name:'Perfect Days'});
   const shortcuts = screen.getByRole('combobox',{name:'Date shortcuts'});
-  expect(within(shortcuts).getAllByRole('option').slice(1).map(option => option.textContent)).toEqual(['Today','Tomorrow','This weekend']);
-  fireEvent.change(shortcuts,{target:{value:'weekend'}});
+  expect(within(shortcuts).getAllByRole('option').map(option => option.textContent)).toEqual(['Today','Tomorrow']);
+  expect(shortcuts).toHaveDisplayValue('Thursday 1 October');
+  expect(shortcuts.parentElement?.previousElementSibling).toHaveAccessibleName('Previous day');
+  expect(shortcuts.parentElement?.nextElementSibling).toHaveAccessibleName('Next day');
+  fireEvent.change(shortcuts,{target:{value:'tomorrow'}});
+  expect(shortcuts).toHaveDisplayValue('Friday 2 October');
+  expect(screen.getByLabelText('To')).toHaveValue('2026-10-02');
+  fireEvent.input(screen.getByLabelText('To'),{target:{value:'2026-10-04'}});
+  expect(shortcuts).toHaveDisplayValue('Friday 2 October – Sunday 4 October');
   expect(screen.getByLabelText('From')).toHaveValue('2026-10-02');
   expect(screen.getByLabelText('To')).toHaveValue('2026-10-04');
   fireEvent.change(screen.getByRole('textbox',{name:'Search films'}),{target:{value:'Perfect'}});
@@ -1193,9 +1200,7 @@ test('stores cinema and auditorium preferences and shows a feasible screening wi
   fireEvent.click(profile.getByRole('button',{name:'Save cinema preferences'}));
   fireEvent.click(profile.getByRole('button',{name:'Close cinema profile'}));
   expect(screen.getByText('Leave by 15:25')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'What can I watch right now?'}));
-  const watchNow = within(screen.getByRole('region',{name:'What can I watch right now?'}));
-  expect(await watchNow.findByText(/Leave by 15:25 · Preferred cinema/)).toBeInTheDocument();
+  expect(screen.queryByText('What can I watch right now?')).not.toBeInTheDocument();
 });
 
 test('combines custom list filters and removes only the selected list chip', async () => {
@@ -1210,6 +1215,8 @@ test('combines custom list filters and removes only the selected list chip', asy
   ]));
   render(<App/>);
   await screen.findByRole('button',{name:'Unlisted in Lists'});
+  expect(screen.getByText('On Film club')).toBeVisible();
+  expect(screen.getByText('On Classics')).toBeVisible();
   fireEvent.click(screen.getByText('Movie lists',{selector:'summary'}));
   fireEvent.click(screen.getByRole('checkbox',{name:'Film club'}));
   fireEvent.click(screen.getByRole('checkbox',{name:'Classics'}));

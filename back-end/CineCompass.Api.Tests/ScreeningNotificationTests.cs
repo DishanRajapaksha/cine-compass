@@ -58,17 +58,23 @@ public sealed class ScreeningNotificationTests
         await db.Database.EnsureCreatedAsync();
         const string lists = """[{"id":"watchlist","name":"Watchlist","films":[{"id":"00000000-0000-4000-8000-000000000001","title":"A Film","year":2025,"posterPath":""}]}]""";
         const string rules = """{"lookAheadDays":7,"city":"Amsterdam","selectedSpokenLanguages":[],"selectedSubtitleLanguages":[],"filmIds":[],"listIds":[]}""";
-        foreach (var owner in new[] { "watchlist-only", "also-following" })
+        foreach (var owner in new[] { "watchlist-only", "also-following", "muted" })
         {
             db.Users.Add(new AppUser { Id = owner, UserName = owner });
+            var preferences = ReminderSettings.Parse(rules)!;
+            if (owner != "watchlist-only") preferences.FilmIds.Add(film);
+            if (owner == "muted")
+            {
+                preferences.ListIds.Add("watchlist");
+                preferences.HiddenFilms.Add(film, "A Film");
+            }
             db.Settings.Add(new UserSettings
             {
                 UserId = owner,
                 Json = JsonSerializer.Serialize(new Dictionary<string, string>
                 {
                     [MovieListSettings.Key] = lists,
-                    [ReminderSettings.Key] = owner == "watchlist-only" ? rules :
-                        rules.Replace("\"filmIds\":[]", $"\"filmIds\":[\"{film}\"]", StringComparison.Ordinal)
+                    [ReminderSettings.Key] = preferences.Serialize()
                 })
             });
         }
@@ -83,6 +89,7 @@ public sealed class ScreeningNotificationTests
         await scanner.CheckDue(CancellationToken.None);
         var alerts = db.ScreeningNotifications.Where(row => row.IsLastOpportunity).ToArray();
         Assert.Equal(2, alerts.Length);
+        Assert.Empty(db.ScreeningNotifications.Where(row => row.UserId == "muted"));
         Assert.All(alerts, alert =>
         {
             Assert.Equal("later-window", alert.ScreeningId);
@@ -100,6 +107,16 @@ public sealed class ScreeningNotificationTests
         var notice = Assert.Single(inbox.GetProperty("items").EnumerateArray());
         Assert.True(notice.GetProperty("isLastOpportunity").GetBoolean());
         Assert.Equal(1, notice.GetProperty("remainingScreenings").GetInt32());
+
+        var hidden = ReminderSettings.Parse(rules)!;
+        hidden.HiddenFilms.Add(film, "A Film");
+        db.Settings.Single(row => row.UserId == "watchlist-only").Json =
+            JsonSerializer.Serialize(new Dictionary<string, string> { [ReminderSettings.Key] = hidden.Serialize() });
+        await db.SaveChangesAsync();
+        var filtered = await alice.GetFromJsonAsync<JsonElement>("/api/notifications");
+        Assert.Empty(filtered.GetProperty("items").EnumerateArray());
+        var badge = await alice.GetFromJsonAsync<JsonElement>("/api/notifications/unread");
+        Assert.Equal(0, badge.GetProperty("unread").GetInt32());
     }
 
     [Fact]

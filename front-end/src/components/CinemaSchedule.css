@@ -53,7 +53,7 @@
 .cc-cinema-heading{display:flex;justify-content:space-between;align-items:baseline}.cc-cinemas{max-height:215px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b7a78f transparent}.cc-cinemas label{display:flex;gap:10px;align-items:flex-start;margin-bottom:9px;font-size:14px;line-height:1.35;cursor:pointer}.cc-cinemas input{accent-color:var(--wine);width:16px;height:16px;margin:1px 0 0;flex:none}.cc-cinemas small{display:block;font-size:11px;color:var(--muted)}.cc-hint{font-size:11px;color:var(--muted);display:block;margin-top:9px}
 .cc-programme{min-width:0;padding:27px 0 20px;display:flex;flex-direction:column}.cc-programme-count{order:1;margin:0 0 15px;color:var(--muted);font-size:13px}
 .cc-view-switch{display:flex;gap:16px;white-space:nowrap}.cc-view-switch button{padding:6px 0;border-bottom:2px solid transparent;font-size:14px}.cc-view-switch button.active{color:var(--wine);border-color:var(--wine);font-weight:bold}
-.cc-datebar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px 18px;padding-bottom:14px;margin-bottom:15px;border-bottom:1px solid var(--rule);font-size:14px}
+.cc-datebar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 18px;padding-bottom:14px;margin-bottom:15px;border-bottom:1px solid var(--rule);font-size:14px}
 .cc-selected-date{color:var(--wine);font-weight:bold;font-variant-numeric:tabular-nums}.cc-date-shortcuts{display:flex;align-items:center;gap:20px}.cc-date-shortcuts button{display:flex;align-items:center;padding:5px 0;font-size:14px}
 .cc-programme>div[aria-busy]{order:3}.cc-planner{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;box-shadow:0 4px 10px #29231f14;order:2;background:#ece1d2;border-left:3px solid var(--wine);padding:12px;display:flex;gap:15px;align-items:center;flex-wrap:wrap;margin:0 0 15px;font-size:12px}.cc-planner>div{flex:1}.cc-planner strong,.cc-planner span{display:block}.cc-planner span{margin-top:3px;color:var(--muted)}.cc-planner label{display:flex;align-items:center;gap:6px}.cc-planner input[type=number]{width:48px;border:1px solid var(--rule);background:var(--paper);padding:4px}.cc-planner input[type=checkbox]{accent-color:var(--wine)}
 .cc-screening{display:grid;grid-template-columns:100px minmax(0,1fr) 150px 98px 24px;column-gap:22px;padding:16px 0;border-bottom:1px solid var(--rule);align-items:start;transition:background .15s,opacity .15s}.cc-screening:first-child{padding-top:0}.cc-screening.is-selected{background:#eae0d1;box-shadow:inset 3px 0 var(--wine);padding-left:10px}.cc-screening.is-unavailable{opacity:.45}.cc-app .cc-poster-button{grid-column:1;grid-row:1 / span 2;background:#e7dccb;width:100px;aspect-ratio:2/3}.cc-poster-button img{display:block;width:100%;height:100%;object-fit:cover}.cc-film{grid-column:2;grid-row:1;min-width:0}.cc-app .cc-title{font-size:27px;font-weight:bold;letter-spacing:-.7px;text-align:left;line-height:1.15;overflow-wrap:anywhere}.cc-film-meta{font-size:13px;color:var(--muted);margin-top:7px;line-height:1.5}.cc-synopsis{font-size:14px;line-height:1.5;margin:11px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:540px}.cc-special{display:block;font-size:11px;color:var(--wine);margin-top:7px;line-height:1.4;font-style:italic}
@@ -339,7 +339,7 @@
 .cc-film-meta .cc-screening-date{display:inline;color:var(--wine)}
 @media(max-width:800px){
   .cc-datebar{grid-template-columns:minmax(0,1fr) auto}
-  .cc-date-shortcuts{justify-self:end}
+  .cc-date-shortcuts{grid-column:1/-1;justify-content:center}
   .cc-programme-controls{grid-column:1/-1;justify-content:space-between;gap:12px}
 }
 @media(max-width:480px){
@@ -520,7 +520,6 @@
 .cc-catalogue-range-grid .cc-field{margin:0;font-size:12px;font-weight:normal}
 @media(max-width:600px){.cc-catalogue-range-grid{grid-template-columns:minmax(0,1fr);gap:18px}}
 
-.cc-programme-actions { order: 1; display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; }
 .cc-planner-settings { order: 2; margin: 0 0 15px; }
 .cc-planner-settings .cc-planner { position: static; margin: 10px 0; }
 .cc-planner-settings summary { cursor: pointer; color: var(--wine); }
@@ -531,8 +530,9 @@
 .cc-programme-presets .cc-field { margin-bottom: 8px; }
 .cc-preset-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 8px; }
 .cc-programme-filter-bar { margin-bottom: 14px; font-size: 13px; }
-.cc-header-date-select { position: relative; }
-.cc-app .cc-header-date-select select { appearance: none; background: transparent; border: 0; padding: 5px 18px 5px 0; cursor: pointer; color: var(--wine); }
+.cc-header-date-select { position: relative; padding: 6px 20px 6px 0; text-align: center; }
+.cc-app .cc-header-date-select select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.cc-header-date-select:focus-within { outline: 2px solid var(--wine); outline-offset: 3px; }
 .cc-header-date-select svg { position: absolute; right: 0; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .cc-filter-chips { list-style: none; display: flex; gap: 6px; flex-wrap: wrap; margin: 9px 0 0; padding: 0; }
 .cc-app .cc-filter-chips button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 3px; color: var(--wine); }
@@ -556,16 +556,5 @@
 .cc-cinema-profile .cc-cinema-preferences fieldset { margin: 10px 0; border: 1px solid var(--rule); }
 .cc-app .cc-cinema-name { max-width: 100%; text-align: left; align-self: flex-start; font-weight: bold; overflow-wrap: anywhere; }
 
-.cc-watch-now-area { order: 3; }
-.cc-watch-now header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.cc-watch-now-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.cc-watch-now-controls input { width: 64px; }
-.cc-watch-now ol { padding-left: 22px; }
-.cc-watch-now li { padding-block: 10px; border-bottom: 1px solid var(--rule); }
-
 .cc-app .cc-copy-link { display: inline-flex; align-items: center; gap: 4px; }
 .cc-programme-filter-bar > .cc-copy-link { margin-left: 12px; }
-.cc-watch-now-controls :is(input,select) {
-  background: transparent; border: 1px solid var(--rule); border-radius: 3px; padding: 4px 6px;
-}
-.cc-app .cc-saved-row .cc-saved-alternatives { grid-column: 2 / -1; justify-self: start; text-align: left; }

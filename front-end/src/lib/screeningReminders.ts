@@ -20,6 +20,7 @@ export type OverrideKey = 'filmFilters' | 'listFilters';
 type StoredReminderFilters = Partial<ReminderFilters> & Pick<ReminderFilters, 'lookAheadDays'>;
 
 export type ScreeningReminders = StoredReminderFilters & {
+  hiddenFilms?: Record<string, string>;
   filmIds: string[];
   listIds: string[];
   filmFilters?: Record<string, StoredReminderFilters>;
@@ -66,7 +67,9 @@ function validFilters(value: unknown): boolean {
 
 export function validScreeningReminders(value: unknown): value is ScreeningReminders {
   if (!validFilters(value)) return false;
-  const {filmIds, listIds, filmFilters, listFilters} = value as ScreeningReminders;
+  const {filmIds, listIds, filmFilters, listFilters, hiddenFilms} = value as ScreeningReminders;
+  if (hiddenFilms !== undefined && (!hiddenFilms || typeof hiddenFilms !== 'object' || Array.isArray(hiddenFilms) ||
+      !Object.entries(hiddenFilms).every(([id, title]) => validText(id) && typeof title === 'string'))) return false;
   return [filmIds, listIds].every(ids => Array.isArray(ids) && ids.every(id => validText(id)) && new Set(ids).size === ids.length) &&
     [filmFilters, listFilters].every(entries => entries === undefined ||
       (entries && typeof entries === 'object' && !Array.isArray(entries) &&

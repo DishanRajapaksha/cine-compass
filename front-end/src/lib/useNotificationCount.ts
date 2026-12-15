@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../services/accountService';
 
-export default function useNotificationCount(enabled: boolean) {
+export default function useNotificationCount(enabled: boolean, savedReminders?: string) {
   const [unread, setUnread] = useState(0);
   const refresh = useCallback((signal?: AbortSignal) => {
     if (!enabled) return;
@@ -20,6 +20,6 @@ export default function useNotificationCount(enabled: boolean) {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', check);
     };
-  }, [refresh]);
+  }, [refresh, savedReminders]);
   return {unread: enabled ? unread : 0, refresh};
 }

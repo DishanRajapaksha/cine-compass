@@ -1,3 +1,4 @@
+import FilmLists from './FilmLists';
 import React, { useEffect, useId, useState } from 'react';
 import { ArrowRight, Bookmark, ChevronDown, Film as FilmIcon, Ticket, X } from 'lucide-react';
 import { City, SavedFilm as Film, SavedShowtime, ReservationState } from '../types/Movie';
@@ -16,7 +17,6 @@ import useWatchlistAvailability, { groupWatchlist } from '../lib/useWatchlistAva
 type Props = {films: Film[]; onRemoveFilm: (id: string) => void; saved: SavedShowtime[]; cities: City[]; city: string | null; onRemove: (id: string) => void; onReservationChange: (id: string, status: ReservationState) => void; onSave: (screening: Screening) => void; onPlan: (screening: Screening) => void; onBrowse: () => void};
 function FilmCard({film,entries,inWatchlist,...props}: Omit<Props,'films'|'onBrowse'> & {film:Film;entries:SavedShowtime[];inWatchlist:boolean}) {
   const [expanded,setExpanded] = useState(false);
-  const [alternativeTo,setAlternativeTo] = useState<SavedShowtime>();
   const [posterFailed,setPosterFailed] = useState(false);
   const showtimesId = useId();
   const languages = Array.from(new Set((film.spokenLanguages || []).map(normalizeLanguageCode))).map(languageName);
@@ -27,7 +27,7 @@ function FilmCard({film,entries,inWatchlist,...props}: Omit<Props,'films'|'onBro
       <div className="cc-watchlist-artwork">
         {film.posterPath && !posterFailed ? <img className="cc-watchlist-poster" src={film.posterPath} alt={`${film.title} poster`} loading="lazy" onError={() => setPosterFailed(true)}/> : <FilmIcon size={24} aria-hidden="true"/>}
       </div>
-      <div className="cc-watchlist-film-info"><h3>{film.title}{film.year ? <small className="cc-watchlist-year">{film.year}</small> : null}</h3>{metadata.length > 0 && <p className="cc-watchlist-metadata">{metadata.join(' · ')}</p>}{subtitles.length > 0 && <p className="cc-watchlist-subtitles">Subtitles available: {subtitles.join(', ')}</p>}</div>
+      <div className="cc-watchlist-film-info"><h3>{film.title}{film.year ? <small className="cc-watchlist-year">{film.year}</small> : null}</h3><FilmLists film={film}/>{metadata.length > 0 && <p className="cc-watchlist-metadata">{metadata.join(' · ')}</p>}{subtitles.length > 0 && <p className="cc-watchlist-subtitles">Subtitles available: {subtitles.join(', ')}</p>}</div>
       <div className="cc-watchlist-film-actions">
         <ImdbLink title={film.title} year={film.year}/>
         <MovieListAction film={film}/>
@@ -40,16 +40,11 @@ function FilmCard({film,entries,inWatchlist,...props}: Omit<Props,'films'|'onBro
       <div className="cc-saved-time"><strong>{screeningTime(s.startDate)} <span>–</span> {screeningTime(s.endDate)}</strong><small>{dateLabel(amsterdamDate(s.startDate))}</small></div>
       <div className="cc-saved-venue"><CinemaScreeningInfo id={s.theaterId} name={s.theaterName} city={s.theaterCity} start={s.startDate}/><CinemaDirections name={s.theaterName} city={s.theaterCity}/><ReservationStatus screening={s} onChange={props.onReservationChange}/>{Date.parse(s.startDate) <= Date.now() && <small className="cc-saved-marker">Past saved screening</small>}</div>
       <div className="cc-saved-screening-actions"><AddViewing mode="icon" film={film} screening={s}/>{s.ticketingUrl && <a target="_blank" rel="noopener noreferrer" href={s.ticketingUrl} title="Tickets (opens in a new tab)" aria-label={`Tickets for ${s.movieTitle}`}><Ticket size={15}/><span className="cc-saved-ticket-label">Tickets</span></a>}<button className="cc-watchlist-icon" aria-label={`Remove ${s.movieTitle} at ${screeningTime(s.startDate)}`} title="Remove saved screening" onClick={() => props.onRemove(s.showtimeId)}><X size={17}/></button></div>
-      <button className="cc-text-button cc-saved-alternatives" aria-controls={showtimesId} onClick={() => {
-        setAlternativeTo(s);
-        setExpanded(true);
-      }}>Alternative screenings</button>
     </article>)}</div>}
     <div className="cc-watchlist-showtimes-toggle"><button className="cc-watchlist-showtimes" aria-expanded={expanded} aria-controls={showtimesId}
-      onClick={() => {setExpanded(v => !v);setAlternativeTo(undefined);}}>{expanded ? 'Hide showtimes' : 'Find showtimes'} <ChevronDown size={15}/></button></div>
+      onClick={() => setExpanded(v => !v)}>{expanded ? 'Hide showtimes' : 'Find showtimes'} <ChevronDown size={15}/></button></div>
     <div id={showtimesId} className="cc-watchlist-showtimes-panel" hidden={!expanded}>{expanded && <FilmShowtimes
-      key={alternativeTo?.showtimeId ?? film.id}
-      alternativeTo={alternativeTo ? {id:alternativeTo.showtimeId,startDate:alternativeTo.startDate} : undefined} movieId={film.id} movieTitle={film.title} cities={props.cities} initialCity={props.city} saved={props.saved} onSave={props.onSave} onPlan={props.onPlan}/>}</div>
+      movieId={film.id} movieTitle={film.title} cities={props.cities} initialCity={props.city} saved={props.saved} onSave={props.onSave} onPlan={props.onPlan}/>}</div>
   </section>;
 }
 export default function SavedFilms(props: Props) {

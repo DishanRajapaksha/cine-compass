@@ -7,6 +7,7 @@ namespace CineCompass.Api.Notifications;
 internal sealed record ReminderSettings(ReminderFilters Global, HashSet<string> FilmIds, HashSet<string> ListIds,
     Dictionary<string, ReminderFilters> FilmFilters, Dictionary<string, ReminderFilters> ListFilters)
 {
+    public Dictionary<string, string> HiddenFilms { get; } = new(StringComparer.Ordinal);
     public const string Key = "cinecompass_screening_reminders";
 
     public static ReminderSettings Read(JsonObject settings) =>
@@ -19,6 +20,7 @@ internal sealed record ReminderSettings(ReminderFilters Global, HashSet<string> 
         settings["listIds"] = JsonSerializer.SerializeToNode(ListIds);
         settings["filmFilters"] = JsonSerializer.SerializeToNode(FilmFilters, JsonSerializerOptions.Web);
         settings["listFilters"] = JsonSerializer.SerializeToNode(ListFilters, JsonSerializerOptions.Web);
+        if (HiddenFilms.Count > 0) settings["hiddenFilms"] = JsonSerializer.SerializeToNode(HiddenFilms);
         return MovieListSettings.Serialize(settings);
     }
 
@@ -33,7 +35,16 @@ internal sealed record ReminderSettings(ReminderFilters Global, HashSet<string> 
                 !ReadIds(root, "filmIds", out var films) || !ReadIds(root, "listIds", out var lists) ||
                 !ReadOverrides(root.Field("filmFilters"), out var filmFilters) ||
                 !ReadOverrides(root.Field("listFilters"), out var listFilters)) return null;
-            return new(global, films, lists, filmFilters, listFilters);
+            var result = new ReminderSettings(global, films, lists, filmFilters, listFilters);
+            if (root.TryGetProperty("hiddenFilms", out var hidden))
+            {
+                if (hidden.ValueKind != JsonValueKind.Object) return null;
+                foreach (var entry in hidden.EnumerateObject())
+                    if (!ReminderFilters.ValidText(entry.Name) || entry.Value.ValueKind != JsonValueKind.String ||
+                        !result.HiddenFilms.TryAdd(WatchedMovieMatcher.Id(entry.Name), entry.Value.GetString()!))
+                        return null;
+            }
+            return result;
         }
         catch (JsonException) { return null; }
     }

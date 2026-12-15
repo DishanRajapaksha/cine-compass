@@ -1,3 +1,4 @@
+import { NotificationVisibility } from './ScreeningReminder';
 import React, { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { languageName, screeningTime } from '../lib/schedule';
@@ -72,6 +73,7 @@ function NotificationFilm({group, now}: {group: DatedNotice[]; now: number}) {
         <ChevronDown size={17} aria-hidden="true"/>
       </button>
     </h3>
+    <NotificationVisibility id={group[0].notice.filmId} title={group[0].notice.filmTitle}/>
     <ul id={showtimesId} hidden={!expanded}>
       {group.map(({notice, start}) => <ScreeningNotice key={notice.id} notice={notice} upcoming={start > now}/>)}
     </ul>

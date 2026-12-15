@@ -21,7 +21,7 @@
 .cc-app .cc-search input::placeholder { color: var(--muted); }
 .cc-app .cc-selected-date { font-size: clamp(17px, 1.65vw, 24px); letter-spacing: -.025em; }
 .cc-programme-count, .cc-film-meta, .cc-screening-actions, .cc-movie-summary-actions,
-.cc-movie-summary-meta, .cc-programme-filter-bar, .cc-programme-actions, .cc-catalogue-range-filters,
+.cc-movie-summary-meta, .cc-programme-filter-bar, .cc-catalogue-range-filters,
 .cc-catalogue-filters, .cc-upcoming-actions { font-family: var(--sans); }
 .cc-app .cc-programme-count { font-size: 13px; color: var(--muted); }
 .cc-app .cc-programme .cc-screening:not(.is-compact) .cc-screening-time { padding-top: 0; }
@@ -52,7 +52,7 @@
   .cc-app .cc-main .cc-title:hover, .cc-movie-summary h3 button:hover { text-decoration: underline; text-underline-offset: 4px; }
 }
 @media (min-width: 801px) and (max-width: 1050px) {
-  .cc-programme .cc-datebar { grid-template-columns: minmax(0,1fr) auto; }
+  .cc-date-shortcuts { grid-column: 1/-1; }
   .cc-programme .cc-programme-controls { grid-column: 1/-1; justify-content: space-between; }
   .cc-app .cc-programme .cc-screening:not(.is-compact) { grid-template-columns: 80px minmax(0,1fr) 85px; row-gap: 8px; }
   .cc-programme .cc-screening:not(.is-compact) .cc-screening-time { grid-column: 3; }

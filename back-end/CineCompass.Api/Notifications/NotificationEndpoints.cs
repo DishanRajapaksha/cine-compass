@@ -1,3 +1,4 @@
+using CineCompass.Api.Cineville;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +15,7 @@ internal static class NotificationEndpoints
         {
             if (before is <= 0) return Results.BadRequest(new { error = "Invalid notification cursor." });
             var owner = users.GetUserId(context.User);
-            var rows = db.ScreeningNotifications.AsNoTracking().Where(row => row.UserId == owner);
+            var rows = await VisibleNotifications(db, owner!, ct);
             var unread = await CountUnreadAlerts(rows, ct);
             var alerts = rows.GroupBy(row => row.FoundAt)
                 .Select(group => new { FoundAt = group.Key, LastId = group.Max(row => row.Id) });
@@ -34,7 +35,7 @@ internal static class NotificationEndpoints
         inbox.MapGet("/unread", async (HttpContext context, UserManager<AppUser> users, AppDbContext db, CancellationToken ct) =>
         {
             var owner = users.GetUserId(context.User);
-            var unread = await CountUnreadAlerts(db.ScreeningNotifications.Where(row => row.UserId == owner), ct);
+            var unread = await CountUnreadAlerts(await VisibleNotifications(db, owner!, ct), ct);
             return Results.Ok(new { unread });
         });
         inbox.MapPost("/read", async (MarkNotificationsRead request, HttpContext context, UserManager<AppUser> users, AppDbContext db, CancellationToken ct) =>
@@ -45,6 +46,15 @@ internal static class NotificationEndpoints
                 .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.IsRead, true), ct);
             return Results.NoContent();
         });
+    }
+
+    private static async Task<IQueryable<ScreeningNotification>> VisibleNotifications(AppDbContext db, string owner, CancellationToken ct)
+    {
+        var json = await db.Settings.Where(row => row.UserId == owner).Select(row => row.Json).SingleOrDefaultAsync(ct);
+        var rows = db.ScreeningNotifications.AsNoTracking().Where(row => row.UserId == owner);
+        if (json is null) return rows;
+        var hidden = ReminderSettings.Read(MovieListSettings.Parse(json)).HiddenFilms.Keys.ToArray();
+        return hidden.Length == 0 ? rows : rows.Where(row => !hidden.Contains(row.FilmId));
     }
 
     private static Task<int> CountUnreadAlerts(IQueryable<ScreeningNotification> rows, CancellationToken ct) =>

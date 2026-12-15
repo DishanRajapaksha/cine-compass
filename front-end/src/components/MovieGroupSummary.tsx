@@ -1,3 +1,4 @@
+import FilmLists from './FilmLists';
 import AddViewing from './AddViewing';
 import { savedFilm } from '../lib/movieLists';
 import React, { useState } from 'react';
@@ -19,6 +20,7 @@ export default function MovieGroupSummary({movie,count,releaseLabel,description,
     <div className="cc-movie-summary-info">
       <h3>{onDetails ? <button onClick={onDetails}>{movie.title}</button> : movie.title}</h3>
       <p className="cc-movie-summary-meta">{[movie.releaseYear,movie.duration ? formatDuration(movie.duration) : null,movie.spokenLanguages.map(languageName).join(', ')].filter(Boolean).join(' · ')}<span>{releaseLabel || (count !== undefined ? `${count} screening${count === 1 ? '' : 's'}` : '')}</span></p>
+      <FilmLists film={movie}/>
       {description !== undefined ? description : movie.overview && <p className="cc-movie-summary-description">{plainDescription(movie.overview)}</p>}
       <div className="cc-movie-summary-actions">
         <ImdbLink title={movie.title} year={movie.releaseYear}/>

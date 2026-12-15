@@ -66,23 +66,25 @@ internal sealed class ScreeningNotificationScanner(
     private async Task<(Dictionary<string, Dictionary<string, FilmNoticeRules>> Audiences, bool Complete)> FilmAudiences(CancellationToken ct)
     {
         var audiences = new Dictionary<string, Dictionary<string, FilmNoticeRules>>(StringComparer.Ordinal);
-        var watchlist = new List<(string Owner, AccountMovie Film, ReminderFilters Filters)>();
+        var watchlist = new List<(string Owner, AccountMovie Film, ReminderSettings Reminders)>();
         await foreach (var row in db.Settings.AsNoTracking().Select(row => new { row.UserId, row.Json }).AsAsyncEnumerable().WithCancellation(ct))
         {
             var settings = MovieListSettings.Parse(row.Json);
             var reminders = ReminderSettings.Read(settings);
             foreach (var (filmId, filters) in reminders.FilmRules(settings))
-                Rules(filmId, row.UserId).NewScreenings.Add(filters);
+                if (!reminders.HiddenFilms.ContainsKey(filmId))
+                    Rules(filmId, row.UserId).NewScreenings.Add(filters);
             foreach (var film in AccountMovieLists.Read(row.Json, MovieListSettings.WatchlistId))
-                watchlist.Add((row.UserId, film, reminders.Global));
+                if (!reminders.HiddenFilms.ContainsKey(WatchedMovieMatcher.Id(film.Id)))
+                    watchlist.Add((row.UserId, film, reminders));
         }
         var complete = true;
-        foreach (var (owner, film, filters) in watchlist)
+        foreach (var (owner, film, reminders) in watchlist)
         {
             try
             {
-                if (await programme.ResolveWatchlistFilmId(film, ct) is { } id)
-                    Rules(id, owner).LastOpportunity = filters;
+                if (await programme.ResolveWatchlistFilmId(film, ct) is { } id && !reminders.HiddenFilms.ContainsKey(id))
+                    Rules(id, owner).LastOpportunity = reminders.Global;
             }
             catch (CinevilleUpstreamException error) when (!ct.IsCancellationRequested)
             {

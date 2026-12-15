@@ -1,3 +1,4 @@
+import FilmLists from './FilmLists';
 import React, { useState } from 'react';
 import { Film } from 'lucide-react';
 import { posterThumbnail, posterThumbnailSet } from '../lib/posterImage';
@@ -10,5 +11,6 @@ export default function CataloguePoster({movie,label,releaseLabel,onOpen}:{movie
       <span className="cc-catalogue-poster-title">{movie.title}</span>
       {releaseLabel && <small>{releaseLabel}</small>}
     </button>
+    <FilmLists film={movie}/>
   </article>;
 }

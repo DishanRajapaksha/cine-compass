@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, ListPlus } from 'lucide-react';
-import { MovieList, SavedFilm } from '../types/Movie';
+import { Movie, MovieList, SavedFilm } from '../types/Movie';
 import { hiddenListId, isBuiltInList } from '../lib/movieLists';
 import './MovieListAction.css';
 
 export const MovieListsContext = createContext<{
   lists: MovieList[];
+  memberships: {name: string; contains: (film: SavedFilm | Movie) => boolean}[];
   toggleFilm: (id: string, film: SavedFilm) => void;
 } | null>(null);
 

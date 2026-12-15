@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { setPreference } from './accountStorage';
+import { movieId } from './watchedMovies';
 import { readStorage } from './schedule';
 import { defaultScreeningReminders, OverrideKey, ReminderFilters, ScreeningReminders, screeningRemindersKey, validScreeningReminders } from './screeningReminders';
 
@@ -37,6 +38,13 @@ export default function useScreeningReminders(enabled: boolean) {
 
   return {
     enabled, settings, error,
+    isHidden: (id: string) => Object.prototype.hasOwnProperty.call(settings.hiddenFilms ?? {}, movieId(id)),
+    setHidden: (id: string, title: string, hidden: boolean) => update(current => {
+      const hiddenFilms = {...current.hiddenFilms};
+      if (hidden) return {...current, hiddenFilms: {...hiddenFilms, [movieId(id)]: title}};
+      delete hiddenFilms[movieId(id)];
+      return {...current, hiddenFilms};
+    }),
     toggleFilm: (id: string) => toggle('filmIds', id),
     toggleList: (id: string) => toggle('listIds', id),
     setGlobalFilters: (filters: ReminderFilters) => update(current => ({...current, ...filters})),

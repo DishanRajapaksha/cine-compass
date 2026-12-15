@@ -4,7 +4,7 @@ const punctuation = new RegExp('[^\\p{L}\\p{N}]+','gu');
 function movieTitle(title:string):string {
   return title.replace(/\s*[([](?:re[\s-]?release|re[\s-]?issue)(?:\s+\d{4})?[)\]]\s*$/i,'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().replace(punctuation,' ').trim();
 }
-const movieId = (id:string) => /^[0-9a-f-]{36}$/i.test(id.trim()) ? id.trim().toLowerCase() : id;
+export const movieId = (id:string) => /^[0-9a-f-]{36}$/i.test(id.trim()) ? id.trim().toLowerCase() : id;
 function titleYear(movie:MovieIdentity):string|undefined {
   const year=movie.releaseYear || movie.year;
   const title=movieTitle(movie.title);

@@ -118,3 +118,21 @@ test('saves look-ahead preferences in Settings and keeps screening history in No
   await waitFor(() => expect(screen.queryByText('New')).not.toBeInTheDocument());
   expect(screen.getByRole('heading',{name:'Older Film'})).toBeInTheDocument();
 });
+
+test('hiding a film from the inbox preserves its subscriptions and can be undone', async () => {
+  localStorage.clear();
+  localStorage.setItem(screeningRemindersKey, JSON.stringify({lookAheadDays:7,filmIds:['film'],listIds:['club']}));
+  request.mockResolvedValue({items:[{id:5,filmId:'film',filmTitle:'A Film',startsAt:'2099-11-01T19:00:00Z',
+    theaterName:'Eye',theaterCity:'Amsterdam',ticketingUrl:null,isRead:false}],unread:1,nextBefore:null});
+  render(<Inbox refreshCount={jest.fn()}/>);
+  const history = within(screen.getByRole('region',{name:'Screening history'}));
+  fireEvent.click(await history.findByRole('button',{name:'Hide A Film from notifications'}));
+  expect(history.queryByRole('heading',{name:'A Film'})).toBeNull();
+  expect(JSON.parse(localStorage.getItem(screeningRemindersKey)!)).toMatchObject({
+    hiddenFilms:{film:'A Film'},filmIds:['film'],listIds:['club'],
+  });
+  fireEvent.click(history.getByText('Hidden films (1)'));
+  fireEvent.click(history.getByRole('button',{name:'Restore notifications for A Film'}));
+  expect(history.getByRole('heading',{name:'A Film'})).toBeVisible();
+  expect(screen.getByRole('button',{name:'Notify me for A Film'})).toHaveAttribute('aria-pressed','true');
+});

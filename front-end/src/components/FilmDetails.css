@@ -67,3 +67,4 @@
 @media (max-width: 540px) {
   .cc-app .cc-film-dialog .cc-dialog-close { padding: 8px; right: 8px; top: 8px; }
 }
+.cc-detail-scroll > .cc-film-lists { padding-inline: var(--inset); }

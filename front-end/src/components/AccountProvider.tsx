@@ -1,10 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Account, api, ApiError, resetCsrf, Settings } from '../services/accountService';
 import { normalizeMovieListSettings } from '../lib/movieLists';
+import { screeningRemindersKey } from '../lib/screeningReminders';
 import OpeningScreen from './OpeningScreen';
 import { applySettings, settingsEvent, snapshot } from '../lib/accountStorage';
 
-type AccountState = {user:Account|null;status:string;error:string;busy:boolean;login:()=>Promise<void>;logout:()=>Promise<void>;
+type AccountState = {savedReminders?:string;user:Account|null;status:string;error:string;busy:boolean;login:()=>Promise<void>;logout:()=>Promise<void>;
   omdb:{enabled:boolean; revision:number}; setOmdbEnabled:(userId:string, enabled:boolean)=>void};
 const AccountContext = createContext<AccountState | null>(null);
 export const useAccount = () => useContext(AccountContext);
@@ -12,6 +13,7 @@ const guestKey='cinecompass_guest_settings';
 const activeKey='cinecompass_active_account';
 const stable = (values:Record<string,string>) => JSON.stringify(Object.entries(values).sort(([a],[b])=>a.localeCompare(b)));
 export default function AccountProvider({children}:{children:React.ReactNode}) {
+  const [savedReminders,setSavedReminders]=useState<string>();
   const [user,setUser]=useState<Account|null>(null), [ready,setReady]=useState(false), [workspace,setWorkspace]=useState(0);
   const [status,setStatus]=useState(''), [error,setError]=useState(''), [busy,setBusy]=useState(false);
   const [omdb,setOmdb]=useState({enabled:false,revision:0});
@@ -21,6 +23,7 @@ export default function AccountProvider({children}:{children:React.ReactNode}) {
   const load=useCallback(async (account:Account) => {
     const settings=await api<Settings>('/settings');
     if(settings.userId!==account.id) throw new Error('The account changed in another tab. Reload this page.');
+    setSavedReminders(settings.values[screeningRemindersKey]);
     applySettings(settings.values);revision.current=settings.revision;baseline.current=stable(snapshot());blocked.current=false;
     setOmdb(previous => ({enabled:settings.omdbConfigured === true,revision:previous.revision+1}));
     localStorage.setItem(activeKey,account.id);current.current=account;setUser(account);setWorkspace(n=>n+1);setStatus('Saved');setError('');
@@ -57,6 +60,7 @@ export default function AccountProvider({children}:{children:React.ReactNode}) {
       try {
         const result=await api<{revision:number}>('/settings','PUT',{revision:revision.current,values,userId:account.id});
         if(current.current?.id!==account.id) return;
+        setSavedReminders(values[screeningRemindersKey]);
         revision.current=result.revision;baseline.current=stable(values);setStatus('Saved');setError('');
       } catch(e) {
         if(e instanceof ApiError && e.status===401) {restoreGuest();resetCsrf();}
@@ -77,7 +81,7 @@ export default function AccountProvider({children}:{children:React.ReactNode}) {
     return () => {clearTimeout(timer);window.removeEventListener('storage',accountChanged);window.removeEventListener(settingsEvent,changed);window.removeEventListener('online',online);};
   },[restoreGuest]);
   const run=async (action:()=>Promise<void>)=>{setBusy(true);setError('');try {await action();}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
-  const state:AccountState={user,status,error,busy,omdb,
+  const state:AccountState={user,savedReminders,status,error,busy,omdb,
     setOmdbEnabled:(userId,enabled)=>{if(current.current?.id===userId) setOmdb(previous => ({enabled,revision:previous.revision+1}));},
     login:()=>run(async()=>{
       guest.current=snapshot();localStorage.setItem(guestKey,JSON.stringify(guest.current));

@@ -1,3 +1,4 @@
+import FilmLists from './FilmLists';
 import React, { useState } from 'react';
 import { Film } from 'lucide-react';
 import { SavedFilm } from '../types/Movie';
@@ -21,6 +22,7 @@ export default function ListFilm({film, removeLabel, onRemove, onDate, onMoveToH
     </div>
     <div className="cc-list-film-copy">
       <h4>{film.title}</h4>
+      <FilmLists film={film}/>
       {metadata.length > 0 && <p>{metadata.join(' · ')}</p>}
       {!!film.directors?.length && <p>Directed by {film.directors.join(', ')}</p>}
       {(film.overview || !!film.cast?.length) && <details>

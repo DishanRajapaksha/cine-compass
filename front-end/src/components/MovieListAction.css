@@ -58,3 +58,11 @@
   margin: 0;
   accent-color: var(--wine);
 }
+
+.cc-app .cc-film-lists {
+  display: block;
+  margin-block: 5px;
+  font: 600 12px/1.5 var(--sans);
+  color: var(--wine);
+  overflow-wrap: anywhere;
+}
