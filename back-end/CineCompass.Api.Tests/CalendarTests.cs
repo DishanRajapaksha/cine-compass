@@ -16,12 +16,15 @@ public sealed class CalendarTests
         client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrf.GetProperty("token").GetString());
         return client;
     }
-    private static object Settings(long revision, params object[] screenings) => new {
-        userId = "alice", revision, values = new Dictionary<string,string> { ["cineville_saved_showtimes"] = JsonSerializer.Serialize(screenings) }
+    private static object Settings(long revision, params object[] edits) => new {
+        userId = "alice", revision, collections = new { cineville_saved_showtimes = edits }
     };
     private static object Screening(string id, string title, string start = "2026-10-24T23:30:00+02:00", string end = "2026-10-25T02:30:00+01:00") => new {
-        showtimeId = id, movieTitle = title, startDate = start, endDate = end, theaterName = "Eye", theaterCity = "Amsterdam", ticketingUrl = "https://tickets.example/" + id
+        showtimeId = id, movieTitle = title, startDate = start, endDate = end, theaterName = "Eye",
+        theaterCity = "Amsterdam", ticketingUrl = "https://tickets.example/" + id
     };
+    private static object SaveScreening(string id, string title, string start = "2026-10-24T23:30:00+02:00", string end = "2026-10-25T02:30:00+01:00") =>
+        new { id, item = Screening(id, title, start, end) };
     [Fact] public async Task Subscription_is_private_owner_scoped_stable_and_revocable()
     {
         using var f = new ApiFactory(); await f.Seed();
@@ -34,7 +37,7 @@ public sealed class CalendarTests
         var restored = await alice.GetFromJsonAsync<JsonElement>("/api/calendar/subscription");
         Assert.Equal(state.GetProperty("url").GetString(), restored.GetProperty("url").GetString());
         Assert.False((await bob.GetFromJsonAsync<JsonElement>("/api/calendar/subscription")).GetProperty("enabled").GetBoolean());
-        (await alice.PutAsJsonAsync("/api/settings", Settings(0, Screening("one", "First"), Screening("two", "Second", "2026-10-25T03:00:00+01:00", "2026-10-25T05:00:00+01:00")))).EnsureSuccessStatusCode();
+        (await alice.PatchAsJsonAsync("/api/settings", Settings(0, SaveScreening("one", "First"), SaveScreening("two", "Second", "2026-10-25T03:00:00+01:00", "2026-10-25T05:00:00+01:00")))).EnsureSuccessStatusCode();
         // A calendar client needs neither a session nor an Origin header.
         using var calendar = f.CreateClient();
         var response = await calendar.GetAsync(path); response.EnsureSuccessStatusCode();
@@ -47,7 +50,7 @@ public sealed class CalendarTests
         Assert.Contains("URL:https://tickets.example/one", content);
         Assert.Contains("URL:https://tickets.example/two", content);
         var uid = content.Split("\r\n").First(l => l.StartsWith("UID:"));
-        (await alice.PutAsJsonAsync("/api/settings", Settings(1, Screening("one", "Changed title")))).EnsureSuccessStatusCode();
+        (await alice.PatchAsJsonAsync("/api/settings", Settings(1, SaveScreening("one", "Changed title"), new { id = "two" }))).EnsureSuccessStatusCode();
         var updated = await calendar.GetStringAsync(path);
         Assert.Equal(1, updated.Split("BEGIN:VEVENT").Length - 1);
         Assert.Contains("SUMMARY:Changed title", updated); Assert.Contains(uid, updated); Assert.Contains("SEQUENCE:3", updated);

@@ -1,6 +1,6 @@
-import { screeningRemindersKey } from './screeningReminders';
 import { legacyListKeys, movieListsKey, normalizeMovieListSettings } from './movieLists';
 
+export const screeningRemindersKey = 'cinecompass_screening_reminders';
 export const programmePresetsKey = 'cinecompass_programme_presets';
 export const cinemaPreferencesKey = 'cinecompass_cinema_preferences';
 export const viewingDiaryKey = 'cinecompass_viewing_diary';

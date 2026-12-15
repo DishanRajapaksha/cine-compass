@@ -21,47 +21,27 @@ internal static class MovieListSettings
     public static JsonObject Parse(string? json)
     {
         var settings = json is null ? new JsonObject() : JsonNode.Parse(json)!.AsObject();
-        Normalize(settings, previous: null);
+        Normalize(settings);
         return settings;
     }
 
-    public static string? NormalizeRequest(JsonElement values, string? previous)
-    {
-        try
-        {
-            var settings = JsonNode.Parse(values.GetRawText())!.AsObject();
-            if (settings.ContainsKey(Key) && !ValidLists(Array(settings[Key]))) return null;
-            Normalize(settings, previous);
-            var serialized = Serialize(settings);
-            return serialized.Length <= UserSettings.MaxLength ? serialized : null;
-        }
-        catch (ArgumentException)
-        {
-            // JsonObject rejects duplicate property names when its properties are accessed.
-            return null;
-        }
-    }
-
-    private static void Normalize(JsonObject settings, string? previous)
+    private static void Normalize(JsonObject settings)
     {
         settings.Remove("cinecompass_viewing_costs");
         var hasLegacy = settings.ContainsKey(LegacyWatchlist) || settings.ContainsKey(LegacyWatched) || settings.ContainsKey(LegacyHidden);
         var hasLists = settings.ContainsKey(Key);
         var submitted = Array(settings[Key]);
-        // Older clients may omit Hidden, and legacy clients may omit the entire list array.
-        var prior = previous is not null && (submitted is null || Find(submitted, HiddenId) is null)
-            ? Array(Parse(previous)[Key]) : null;
-        if (!hasLists && !hasLegacy && prior is null && !settings.ContainsKey(SavedShowtimes)) return;
+        if (!hasLists && !hasLegacy && !settings.ContainsKey(SavedShowtimes)) return;
 
-        var lists = submitted ?? prior ?? new JsonArray();
+        var lists = submitted ?? new JsonArray();
         var watchlist = Find(lists, WatchlistId)?.DeepClone().AsObject() ?? NewList(WatchlistId, "Watchlist");
         var watched = Find(lists, WatchedId)?.DeepClone().AsObject() ?? NewList(WatchedId, "Watched");
-        var hidden = (Find(lists, HiddenId) ?? (prior is null ? null : Find(prior, HiddenId)))?.DeepClone().AsObject()
+        var hidden = Find(lists, HiddenId)?.DeepClone().AsObject()
             ?? NewList(HiddenId, "Hidden");
         if (!hasLists)
         {
             if (settings.ContainsKey(LegacyWatchlist)) watchlist["films"] = LegacyFilms(settings[LegacyWatchlist]);
-            else if (prior is null) watchlist["films"] = FilmsFromShowtimes(settings[SavedShowtimes]);
+            else watchlist["films"] = FilmsFromShowtimes(settings[SavedShowtimes]);
 
             if (settings.ContainsKey(LegacyWatched) || settings.ContainsKey(LegacyHidden))
                 watched["films"] = LegacyFilms(settings[LegacyWatched] ?? settings[LegacyHidden]);
@@ -119,7 +99,7 @@ internal static class MovieListSettings
         catch (JsonException) { return null; }
     }
 
-    private static bool ValidLists(JsonArray? lists)
+    internal static bool ValidLists(JsonArray? lists)
     {
         if (lists is null) return false;
         var listIds = new HashSet<string>(StringComparer.Ordinal);

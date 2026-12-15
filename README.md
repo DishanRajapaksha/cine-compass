@@ -76,6 +76,8 @@ Open **More pages → Notifications** to see the inbox. It groups showtimes by f
 
 Guest settings remain separately saved on this device and are restored on sign-out. Signing in loads account settings. Changes save after a short delay.
 
+Account sync uploads changed preferences and individual changes to lists, diary entries, and saved screenings. Hiding or restoring a film in the programme or in Notifications sends the change for that film. Moving a film from Watched to Hidden saves both list edits together.
+
 Filters, display mode, cinema order, planner preferences, movie lists, screening reminders, and saved screenings sync. Dates, time windows, search text, API caches, and the OMDb key do not. Signed-in users can store an OMDb key encrypted in the database under **Settings → IMDb**. CineCompass uses that key for server-side lookups and only reports whether it is configured. Choose **Replace key** to enter a new one. Keys saved as a guest stay in the browser and can be copied to the account from Settings. The active account cache is cleared if its session cannot be restored; account data remains on the server.
 
 Saves include the expected account ID and revision. Conflicting edits are rejected rather than silently overwritten. Reloading the page discards unsynced changes and loads the server version. Concurrent list edits are not merged in this initial implementation. Offline changes retry while the page stays open and when connectivity returns; there is no persistent offline upload queue. A session switch in another tab reloads this tab to prevent mixing accounts.

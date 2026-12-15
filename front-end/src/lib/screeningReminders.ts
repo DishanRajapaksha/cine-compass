@@ -1,7 +1,7 @@
 import { defaultLanguageFilters } from './schedule';
 import { City, LanguageFilterValues } from '../types/Movie';
 
-export const screeningRemindersKey = 'cinecompass_screening_reminders';
+export { screeningRemindersKey } from './accountStorage';
 export const maximumLookAheadDays = 365;
 
 export type ReminderFilters = Required<LanguageFilterValues> & {

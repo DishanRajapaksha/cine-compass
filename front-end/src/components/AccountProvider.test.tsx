@@ -3,7 +3,10 @@ import {fireEvent,render,screen,waitFor} from '@testing-library/react';
 import AccountProvider,{useAccount} from './AccountProvider';
 import {api,ApiError} from '../services/accountService';
 import {cinemaListsKey,setPreference,snapshot} from '../lib/accountStorage';
-import { movieListsKey } from '../lib/movieLists';
+import { hiddenListId, movieListsKey } from '../lib/movieLists';
+import { screeningRemindersKey } from '../lib/screeningReminders';
+import useMovieLists from '../lib/useMovieLists';
+import useScreeningReminders from '../lib/useScreeningReminders';
 import CinemaLists from './CinemaLists';
 import AccountSettings from './AccountSettings';
 import ImdbSettings from './ImdbSettings';
@@ -11,11 +14,52 @@ jest.mock('../services/accountService',()=>({api:jest.fn(),resetCsrf:jest.fn(),A
 const request=api as jest.Mock;
 function Controls(){const a=useAccount()!;return <><span>{a.user?.name || 'Guest'}</span><span>{a.status}</span><span>{a.error}</span><button onClick={()=>setPreference('cinecompass_schedule_view','"posters"')}>Change view</button><button onClick={a.logout}>Sign out</button></>;}
 beforeEach(()=>{localStorage.clear();jest.clearAllMocks();});
+
+test('hiding a film, undoing during sync, and hiding notifications use incremental revisions', async () => {
+  const film = {id:'film',title:'A Film',posterPath:''};
+  let undo: (() => void) | undefined;
+  function FilmControls() {
+    const account = useAccount()!;
+    const lists = useMovieLists((_message, action) => { undo = action; });
+    const reminders = useScreeningReminders(!!account.user);
+    return <>
+      <button onClick={() => lists.toggleFilm(hiddenListId, film)}>Hide film</button>
+      <button onClick={() => undo?.()}>Undo</button>
+      <button onClick={() => reminders.setHidden(film.id, film.title, true)}>Hide notifications</button>
+      <span>{account.status}</span>
+    </>;
+  }
+  let confirmHide!: (value: {revision:number}) => void;
+  const pendingHide = new Promise<{revision:number}>(resolve => { confirmHide = resolve; });
+  request.mockImplementation(async (path, method, body) => {
+    if (path === '/auth/me') return {user:{id:'alice',name:'Alice'}};
+    if (path === '/settings' && method === undefined) return {userId:'alice',revision:7,values:{}};
+    if (body.revision === 7) return pendingHide;
+    return {revision:body.revision + 1};
+  });
+  render(<AccountProvider><FilmControls/></AccountProvider>);
+  fireEvent.click(await screen.findByRole('button',{name:'Hide film'}));
+  await waitFor(() => expect(request).toHaveBeenCalledWith('/settings/hidden-films','POST',{
+    userId:'alice',revision:7,id:'film',hidden:true,film,index:0
+  }));
+  fireEvent.click(screen.getByRole('button',{name:'Undo'}));
+  confirmHide({revision:8});
+  await waitFor(() => expect(request).toHaveBeenCalledWith('/settings/hidden-films','POST',{
+    userId:'alice',revision:8,id:'film',hidden:false
+  }));
+  await screen.findByText('Saved');
+  fireEvent.click(screen.getByRole('button',{name:'Hide notifications'}));
+  expect(JSON.parse(localStorage.getItem(screeningRemindersKey) ?? 'null')).toMatchObject({hiddenFilms:{film:'A Film'}});
+  await waitFor(() => expect(request).toHaveBeenCalledWith('/notifications/hidden-films','POST',{
+    userId:'alice',revision:9,id:'film',hidden:true,title:'A Film'
+  }));
+  await screen.findByText('Saved');
+});
 test('saving selected cinemas syncs a new list alongside existing account lists', async () => {
   const existing = {name:'Utrecht',theaterIds:['springhaver']};
   request.mockImplementation(async (path, method) => {
     if (path === '/auth/me') return {user:{id:'alice',name:'Alice'}};
-    if (path === '/settings' && method !== 'PUT')
+    if (path === '/settings' && method !== 'PATCH')
       return {userId:'alice',revision:7,values:{[cinemaListsKey]:JSON.stringify([existing])}};
     if (path === '/settings') return {revision:8};
   });
@@ -25,9 +69,9 @@ test('saving selected cinemas syncs a new list alongside existing account lists'
   fireEvent.change(screen.getByRole('textbox',{name:'List name'}),{target:{value:'Weekend'}});
   fireEvent.click(screen.getByRole('button',{name:'Save list'}));
   expect(screen.getByRole('combobox',{name:'Cinema lists'})).toHaveValue('Weekend');
-  await waitFor(() => expect(request).toHaveBeenCalledWith('/settings','PUT',{
-    userId:'alice',revision:7,values:{
-      [cinemaListsKey]:JSON.stringify([existing,{name:'Weekend',theaterIds:['eye','rialto']}])
+  await waitFor(() => expect(request).toHaveBeenCalledWith('/settings','PATCH',{
+    userId:'alice',revision:7,collections:{
+      [cinemaListsKey]:[{id:'Weekend',index:1,item:{name:'Weekend',theaterIds:['eye','rialto']}}]
     }
   }));
 });
@@ -36,19 +80,19 @@ test('syncs with the account revision and restores guest preferences on sign-out
   localStorage.setItem('cinecompass_schedule_view','"guest-view"');
   request.mockImplementation(async(path,method)=>{
     if(path==='/auth/me')return {user:{id:'alice',name:'Alice'}};
-    if(path==='/settings' && method!=='PUT')return {userId:'alice',revision:7,values:{cinecompass_schedule_view:'"compact"'}};
+    if(path==='/settings' && method!=='PATCH')return {userId:'alice',revision:7,values:{cinecompass_schedule_view:'"compact"'}};
     if(path==='/settings')return {revision:8};
   });
   render(<AccountProvider><Controls/></AccountProvider>);
   await screen.findByText('Alice');expect(localStorage.getItem('cinecompass_schedule_view')).toBe('"compact"');fireEvent.click(screen.getByText('Change view'));
-  await waitFor(()=>expect(request).toHaveBeenCalledWith('/settings','PUT',{userId:'alice',revision:7,values:{cinecompass_schedule_view:'"posters"'}}));
+  await waitFor(()=>expect(request).toHaveBeenCalledWith('/settings','PATCH',{userId:'alice',revision:7,values:{cinecompass_schedule_view:'"posters"'}}));
   await screen.findByText('Saved');fireEvent.click(screen.getByText('Sign out'));await screen.findByText('Guest');
   expect(localStorage.getItem('cinecompass_schedule_view')).toBe('"guest-view"');expect(localStorage.getItem('cinecompass_active_account')).toBeNull();
 });
 test('conflicts retain local changes and stop overwrites',async()=>{
   request.mockImplementation(async(path,method)=>{
     if(path==='/auth/me')return {user:{id:'alice',name:'Alice'}};
-    if(path==='/settings' && method!=='PUT')return {userId:'alice',revision:7,values:{cinecompass_schedule_view:'"compact"'}};
+    if(path==='/settings' && method!=='PATCH')return {userId:'alice',revision:7,values:{cinecompass_schedule_view:'"compact"'}};
     if(path==='/settings')throw new ApiError('Reload account settings',409);
   });
   render(<AccountProvider><Controls/></AccountProvider>);await screen.findByText('Alice');fireEvent.click(screen.getByText('Change view'));
@@ -105,14 +149,14 @@ test('film watchlists sync to their owner and guest films return on sign-out',as
   localStorage.setItem('cinecompass_saved_films',guestFilms);
   request.mockImplementation(async(path,method)=>{
     if(path==='/auth/me')return {user:{id:'alice',name:'Alice'}};
-    if(path==='/settings' && method!=='PUT')return {userId:'alice',revision:7,values:{[movieListsKey]:accountLists}};
+    if(path==='/settings' && method!=='PATCH')return {userId:'alice',revision:7,values:{[movieListsKey]:accountLists}};
     if(path==='/settings')return {revision:8};
   });
   render(<AccountProvider><Controls/></AccountProvider>);
   await screen.findByText('Alice');
   expect(localStorage.getItem(movieListsKey)).toBe(accountLists);
   fireEvent.click(screen.getByText('Change view'));
-  await waitFor(()=>expect(request).toHaveBeenCalledWith('/settings','PUT',{userId:'alice',revision:7,values:{[movieListsKey]:accountLists,cinecompass_schedule_view:'"posters"'}}));
+  await waitFor(()=>expect(request).toHaveBeenCalledWith('/settings','PATCH',{userId:'alice',revision:7,values:{cinecompass_schedule_view:'"posters"'}}));
   await screen.findByText('Saved');
   fireEvent.click(screen.getByText('Sign out'));
   await screen.findByText('Guest');
@@ -131,7 +175,7 @@ test('migrates legacy watched films for the account and its separate guest backu
   localStorage.setItem('cinecompass_guest_settings',JSON.stringify({cinecompass_hidden_movies:guestFilms}));
   request.mockImplementation(async (path, method) => {
     if (path === '/auth/me') return {user:{id:'alice',name:'Alice'}};
-    if (path === '/settings' && method !== 'PUT')
+    if (path === '/settings' && method !== 'PATCH')
       return {userId:'alice',revision:7,values:{cinecompass_hidden_movies:accountFilms}};
     if (path === '/settings') return {revision:8};
   });
@@ -141,8 +185,8 @@ test('migrates legacy watched films for the account and its separate guest backu
   expect(localStorage.getItem(movieListsKey)).toBe(migrated(accountFilms));
   expect(JSON.parse(localStorage.getItem('cinecompass_guest_settings')!)).toEqual({[movieListsKey]:migrated(guestFilms)});
   fireEvent.click(screen.getByText('Change view'));
-  await waitFor(() => expect(request).toHaveBeenCalledWith('/settings','PUT',{
-    userId:'alice',revision:7,values:{[movieListsKey]:migrated(accountFilms),cinecompass_schedule_view:'"posters"'}
+  await waitFor(() => expect(request).toHaveBeenCalledWith('/settings','PATCH',{
+    userId:'alice',revision:7,values:{cinecompass_schedule_view:'"posters"'}
   }));
   await screen.findByText('Saved');
   fireEvent.click(screen.getByText('Sign out'));

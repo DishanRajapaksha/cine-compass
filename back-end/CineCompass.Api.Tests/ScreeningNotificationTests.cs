@@ -142,13 +142,7 @@ public sealed class ScreeningNotificationTests
         using var bob = await Account("bob");
         using var guest = factory.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync("/api/notifications")).StatusCode);
-        const string lists = """
-            [{"id":"club","name":"Film club","films":[{"id":"film","title":"A Film","year":2025,"posterPath":""}]}]
-            """;
-        const string watchedLists = """
-            [{"id":"watched","name":"Watched","films":[{"id":"old-id","title":"A Film","year":2025,"posterPath":""}]},{"id":"club","name":"Film club","hideWatched":true,"films":[{"id":"film","title":"A Film","year":2025,"posterPath":""}]}]
-            """;
-        using var invalid = await alice.PutAsJsonAsync("/api/settings", new
+        using var invalid = await alice.PatchAsJsonAsync("/api/settings", new
         {
             userId = "alice", revision = 0, values = new Dictionary<string, string>
             {
@@ -158,12 +152,12 @@ public sealed class ScreeningNotificationTests
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         Assert.Null(ReminderSettings.Parse("""{"lookAheadDays":30,"filmIds":[],"listIds":[],"city":" Amsterdam "}"""));
         Assert.Null(ReminderSettings.Parse("""{"lookAheadDays":30,"filmIds":["film"],"listIds":[],"filmFilters":{"film":{"lookAheadDays":0}}}"""));
-        await Save(alice, "alice", lists, """
+        await Save(alice, "alice", """
             {"lookAheadDays":45,"city":"Rotterdam","languageMatchMode":"all","filmIds":["film"],"listIds":["club"],
              "filmFilters":{"film":{"lookAheadDays":1,"city":"amsterdam","selectedSpokenLanguages":["fr"],"selectedSubtitleLanguages":[]}},
              "listFilters":{"club":{"lookAheadDays":1,"city":"Amsterdam","languageMatchMode":"all","selectedSpokenLanguages":["ja"],"selectedSubtitleLanguages":["en"]}}}
             """);
-        await Save(bob, "bob", watchedLists, """{"lookAheadDays":30,"filmIds":["film"],"listIds":["club"]}""");
+        await Save(bob, "bob", """{"lookAheadDays":30,"filmIds":["film"],"listIds":["club"]}""");
 
         await Scan();
         Assert.Empty(upstream.Requests);
@@ -214,7 +208,7 @@ public sealed class ScreeningNotificationTests
         Assert.True(refreshed.GetProperty("isRead").GetBoolean());
         Assert.Equal(0, (await Inbox(alice)).GetProperty("unread").GetInt32());
 
-        await Save(bob, "bob", "[]", """{"lookAheadDays":30,"filmIds":[],"listIds":[]}""", revision: 1);
+        await Save(bob, "bob", """{"lookAheadDays":30,"filmIds":[],"listIds":[]}""", revision: 1);
         upstream.IncludeNewReminderScreenings = true;
         clock.Now = DateTimeOffset.Parse("2026-11-21T07:05:00Z");
         await Scan();
@@ -272,14 +266,20 @@ public sealed class ScreeningNotificationTests
     private static string?[] Ids(JsonElement inbox) => inbox.GetProperty("items").EnumerateArray()
         .Select(item => item.GetProperty("screeningId").GetString()).Order(StringComparer.Ordinal).ToArray();
 
-    private static async Task Save(HttpClient client, string userId, string lists, string reminders, long revision = 0)
+    private static async Task Save(HttpClient client, string userId, string reminders, long revision = 0)
     {
-        var values = new Dictionary<string, string>
+        var lists = new[] { new { id = "club", item = new { id = "club", name = "Film club", hideWatched = userId == "bob" } } };
+        var films = new List<object>();
+        if (revision == 0)
         {
-            ["cinecompass_movie_lists"] = lists,
-            [ReminderSettings.Key] = reminders
-        };
-        using var response = await client.PutAsJsonAsync("/api/settings", new { userId, revision, values });
+            films.Add(new { listId = "club", id = "film", item = new { id = "film", title = "A Film", year = 2025, posterPath = "" } });
+            if (userId == "bob")
+                films.Add(new { listId = "watched", id = "old-id", item = new { id = "old-id", title = "A Film", year = 2025, posterPath = "" } });
+        }
+        using var response = await client.PatchAsJsonAsync("/api/settings", new {
+            userId, revision, lists = revision == 0 ? lists : null, films,
+            values = new Dictionary<string, string> { [ReminderSettings.Key] = reminders }
+        });
         response.EnsureSuccessStatusCode();
     }
 
