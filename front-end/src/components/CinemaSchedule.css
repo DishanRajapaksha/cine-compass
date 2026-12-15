@@ -160,7 +160,7 @@
 .cc-app .cc-screening{grid-template-columns:100px minmax(0,1fr) minmax(190px,23%) 98px;column-gap:22px}
 .cc-screening{--cc-screening-time-size:37px}
 .cc-screening.is-compact{--cc-screening-time-size:21px}
-.cc-screening :is(.cc-screening-time > strong,.cc-venue > .cc-cinema-name){font-size:var(--cc-screening-time-size);line-height:1.2}
+.cc-screening :is(.cc-screening-time > strong:first-child,.cc-venue > .cc-cinema-name){font-size:var(--cc-screening-time-size);line-height:1.2}
 @media(max-width:1150px){.cc-screening:not(.is-compact){--cc-screening-time-size:29px}}
 @media(max-width:480px){.cc-screening:not(.is-compact){--cc-screening-time-size:24px}}
 .cc-day .cc-venue{padding-top:0;align-self:center}

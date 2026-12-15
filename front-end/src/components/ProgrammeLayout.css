@@ -1,0 +1,88 @@
+/* Separate the film hierarchy from the smaller controls and screening metadata. */
+.cc-app .cc-header-menu-panel { background: var(--card); border-radius: 10px; padding: 5px; }
+.cc-app .cc-header nav .cc-header-menu-panel button { border-radius: 6px; font-family: var(--sans); }
+.cc-app .cc-header nav .cc-header-menu-panel button[aria-current] { background: #efe2d6; }
+.cc-main .cc-layout { max-width: 1560px; margin-inline: auto; }
+.cc-app .cc-filter-rail :is(input, select, .cc-cinema-trigger, .cc-watchlist-filter:not([aria-pressed=true])),
+.cc-app .cc-catalogue-filters select, .cc-app .cc-catalogue-range-grid select {
+  border-radius: 7px;
+  background-color: var(--card);
+  font-family: var(--sans);
+}
+.cc-filter-rail .cc-search, .cc-subpage .cc-search {
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding-inline: 12px;
+  background: var(--card);
+  color: var(--ink);
+}
+.cc-app .cc-search input { font: 15px var(--sans); min-height: 42px; }
+.cc-app .cc-filter-rail .cc-search input { background: transparent; }
+.cc-app .cc-search input::placeholder { color: var(--muted); }
+.cc-app .cc-selected-date { font-size: clamp(17px, 1.65vw, 24px); letter-spacing: -.025em; }
+.cc-programme-count, .cc-film-meta, .cc-screening-actions, .cc-movie-summary-actions,
+.cc-movie-summary-meta, .cc-programme-filter-bar, .cc-programme-actions, .cc-catalogue-range-filters,
+.cc-catalogue-filters, .cc-upcoming-actions { font-family: var(--sans); }
+.cc-app .cc-programme-count { font-size: 13px; color: var(--muted); }
+.cc-app .cc-programme .cc-screening:not(.is-compact) .cc-screening-time { padding-top: 0; }
+.cc-screening .cc-screening-time { font-variant-numeric: tabular-nums; }
+.cc-screening .cc-screening-time > strong + strong {
+  color: var(--muted);
+  font: 500 15px/1.5 var(--sans);
+}
+.cc-screening:not(.is-compact) .cc-venue > .cc-cinema-name {
+  font-size: clamp(18px, 1.65vw, 25px);
+  letter-spacing: -.02em;
+}
+.cc-screening .cc-poster-button, .cc-app .cc-movie-summary-poster,
+.cc-catalogue-poster-art, .cc-watchlist-poster, .cc-list-film-art, .cc-detail-poster {
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 2px 6px #331b1321;
+}
+.cc-app .cc-upcoming-film .cc-movie-summary h3 { font-weight: bold; }
+.cc-app .cc-movie-summary-actions { gap: 4px 14px; }
+.cc-movie-summary-info { min-width: 0; overflow-wrap: anywhere; }
+.cc-subpage .cc-read-synopsis { font-size: 13px; min-height: 32px; }
+.cc-app .cc-catalogue-filters select { height: 44px; }
+.cc-subpage .cc-catalogue-filters { gap: 14px; margin-bottom: 6px; }
+.cc-subpage .cc-catalogue-range-filters { margin-bottom: 14px; border: 0; }
+.cc-subpage .cc-release-week-heading button { font-weight: bold; letter-spacing: -.02em; }
+.cc-app .cc-upcoming-actions button { border-radius: 7px; }
+.cc-app .cc-catalogue-poster-title { font-weight: bold; line-height: 1.18; }
+.cc-catalogue-poster small { color: var(--muted); font: 13px var(--sans); }
+@media (hover: hover) {
+  .cc-catalogue-poster button:hover .cc-catalogue-poster-art { box-shadow: 0 5px 14px #331b1336; }
+  .cc-app .cc-main .cc-title:hover, .cc-movie-summary h3 button:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+@media (min-width: 801px) and (max-width: 1050px) {
+  .cc-programme .cc-datebar { grid-template-columns: minmax(0,1fr) auto; }
+  .cc-programme .cc-programme-controls { grid-column: 1/-1; justify-content: space-between; }
+  .cc-app .cc-programme .cc-screening:not(.is-compact) { grid-template-columns: 80px minmax(0,1fr) 85px; row-gap: 8px; }
+  .cc-programme .cc-screening:not(.is-compact) .cc-screening-time { grid-column: 3; }
+  .cc-programme .cc-screening:not(.is-compact) .cc-venue { grid-area: 2 / 2 / 3 / -1; }
+  .cc-programme .cc-screening:not(.is-compact) .cc-screening-footer { grid-area: 3 / 1 / 4 / -1; margin-top: 0; }
+}
+@media (max-width: 960px) {
+  .cc-subpage .cc-upcoming-film { display: block; }
+  .cc-subpage .cc-upcoming-actions { margin-top: 12px; }
+}
+@media (max-width: 600px) {
+  .cc-app .cc-search input, .cc-app .cc-catalogue-filters select { font-size: 16px; }
+  .cc-app .cc-selected-date { line-height: 1.2; }
+  .cc-programme .cc-datebar { row-gap: 8px; }
+  .cc-subpage .cc-catalogue-filters { gap: 10px; }
+  .cc-subpage .cc-now-showing-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .cc-now-showing-filters .cc-search { grid-column: 1/-1; }
+  .cc-app .cc-now-showing-filters .cc-field { min-width: 0; }
+}
+
+/* Fit the native calendar indicator alongside both date values. */
+.cc-filter-rail .cc-field-pair input[type=date] { font-size: 12px; }
+@media (max-width: 359px) {
+  .cc-app .cc-screening:not(.is-compact) .cc-screening-actions :is(button,a) {
+    width: 13%;
+    min-width: 0;
+    min-height: 44px;
+  }
+}

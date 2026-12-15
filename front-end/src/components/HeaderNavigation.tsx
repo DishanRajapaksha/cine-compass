@@ -29,9 +29,9 @@ export default function HeaderNavigation({page,unreadNotifications=0,onPage,onSe
     items[next]?.focus();
   }
   return <nav aria-label="Main navigation">
-    <button className={page === 'schedule' ? 'active' : ''} onClick={() => {setOpen(false);onPage('schedule');}}>Schedule</button>
+    <button className={page === 'schedule' ? 'active' : ''} aria-current={page === 'schedule' ? 'page' : undefined} onClick={() => {setOpen(false);onPage('schedule');}}>Schedule</button>
     <button className={page === 'search' ? 'active' : ''} aria-current={page === 'search' ? 'page' : undefined} onClick={() => {setOpen(false);onPage('search');}}>Search</button>
-    <button className={page === 'watchlist' ? 'active' : ''} onClick={() => {setOpen(false);onPage('watchlist');}}>Watchlist</button>
+    <button className={page === 'watchlist' ? 'active' : ''} aria-current={page === 'watchlist' ? 'page' : undefined} onClick={() => {setOpen(false);onPage('watchlist');}}>Watchlist</button>
     <button className={page === 'lists' ? 'active' : ''} aria-current={page === 'lists' ? 'page' : undefined} onClick={() => {setOpen(false);onPage('lists');}}>Lists</button>
     <div className="cc-header-menu" ref={container} onBlur={event => {
       // A touch tap may blur without a new focus target before its click arrives.

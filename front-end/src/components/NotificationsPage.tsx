@@ -22,6 +22,7 @@ export default function NotificationsPage({enabled, unread, refreshCount}: Props
     {enabled ? <NotificationHistory unread={unread} refreshCount={refreshCount}/> : <div className="cc-empty">
       <Bell size={28} aria-hidden="true"/>
       <h3>Sign in for screening notifications</h3>
+      <p>Follow films and lists to hear when cinemas add showtimes.</p>
       {account && <button className="cc-primary" onClick={account.login}>Sign in</button>}
     </div>}
   </section>;

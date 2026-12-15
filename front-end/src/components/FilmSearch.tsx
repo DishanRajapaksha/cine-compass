@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Clapperboard, Search } from 'lucide-react';
 import { Movie } from '../types/Movie';
 import { movieService } from '../services/movieService';
 import CatalogueFilm, { CatalogueProps } from './CatalogueFilm';
@@ -49,19 +49,24 @@ export default function FilmSearch(props: CatalogueProps) {
   const visible = movies.filter(movie => !props.isHidden(movie));
 
   return <section className="cc-subpage cc-film-search" aria-labelledby="film-search-heading">
-    <header className="cc-page-header"><h2 id="film-search-heading">Search films</h2></header>
-    <form className="cc-film-search-form" role="search" onSubmit={event => {
-      event.preventDefault();
-      const title = input.trim();
-      if (title) void search(title);
-    }}>
-      <label className="cc-search">
-        <Search size={17} aria-hidden="true"/>
-        <input type="search" aria-label="Film title" placeholder="Enter a film title…" maxLength={120}
-          value={input} onChange={event => setInput(event.target.value)}/>
-      </label>
-      <button type="submit" className="cc-primary" disabled={!input.trim()}>Search</button>
-    </form>
+    <header className="cc-page-header"><h2 id="film-search-heading">Search films</h2>
+      <form className="cc-film-search-form" role="search" onSubmit={event => {
+        event.preventDefault();
+        const title = input.trim();
+        if (title) void search(title);
+      }}>
+        <label className="cc-search">
+          <Search size={17} aria-hidden="true"/>
+          <input type="search" aria-label="Film title" placeholder="Enter a film title…" maxLength={120}
+            value={input} onChange={event => setInput(event.target.value)}/>
+        </label>
+        <button type="submit" className="cc-primary" disabled={!input.trim()}>Search</button>
+      </form>
+    </header>
+    {!query && <nav className="cc-search-browse" aria-label="Browse films">
+      <a href="#now-showing"><Clapperboard aria-hidden="true"/> Now showing <ArrowUpRight aria-hidden="true"/></a>
+      <a href="#upcoming"><CalendarDays aria-hidden="true"/> Coming soon <ArrowUpRight aria-hidden="true"/></a>
+    </nav>}
     <div role="status" className="cc-programme-count">
       {loading ? 'Searching Cineville…' : !query || failed ? '' : visible.length
         ? `Showing ${visible.length} film${visible.length === 1 ? '' : 's'} for “${query}”`

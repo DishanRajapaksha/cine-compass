@@ -28,6 +28,7 @@ import FilmSearch from './FilmSearch';
 import FilmDetails from './FilmDetails';
 import './CinemaSchedule.css';
 import './Subpages.css';
+import './ProgrammeLayout.css';
 import CinemaAnimation from './CinemaAnimation';
 import SettingsModal from './SettingsModal';
 import PlannerSettings from './PlannerSettings';

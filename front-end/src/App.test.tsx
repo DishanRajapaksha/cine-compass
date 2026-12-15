@@ -30,6 +30,25 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
+test('offers catalogue shortcuts before searching and expands a long result in place', async () => {
+  const film = (await service.getPopularMovies()).results[0];
+  const overview = 'A day in Tokyo. '.repeat(16) + 'The final scene.';
+  service.searchFilms.mockResolvedValueOnce({results:[{...film,overview}],nextCursor:null});
+  window.history.replaceState(null, '', '#search');
+  render(<App/>);
+  const browse = within(screen.getByRole('navigation',{name:'Browse films'}));
+  expect(browse.getByRole('link',{name:'Now showing'})).toHaveAttribute('href','#now-showing');
+  expect(browse.getByRole('link',{name:'Coming soon'})).toHaveAttribute('href','#upcoming');
+  fireEvent.change(screen.getByRole('searchbox'),{target:{value:film.title}});
+  fireEvent.submit(screen.getByRole('search'));
+  const result = within(await screen.findByRole('article',{name:'Search result Perfect Days'}));
+  expect(result.queryByText(/The final scene/)).toBeNull();
+  fireEvent.click(result.getByRole('button',{name:'Read full synopsis'}));
+  expect(result.getByText(overview)).toBeVisible();
+  fireEvent.click(result.getByRole('button',{name:'Show less'}));
+  expect(result.queryByText(/The final scene/)).toBeNull();
+});
+
 test('searches the full film catalogue, loads more results and uses the existing film actions', async () => {
   const base = (await service.getPopularMovies()).results[0];
   const aftersun = {...base, id:'aftersun', title:'Aftersun', releaseYear:2022, showtimes:[]};

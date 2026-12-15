@@ -16,7 +16,7 @@ export default function CatalogueFilm({movie,label,releaseLabel,onDetails,...pro
   const showtimesId = useId();
   const watched = props.isWatched(movie);
   return <article className="cc-upcoming-film" aria-label={`${label} ${movie.title}`}>
-    <MovieGroupSummary movie={movie} compact={false} onDetails={onDetails} releaseLabel={releaseLabel} saved={props.films.some(film => film.id === movie.id)} watched={watched} description={<FilmDescription movie={movie}/>} onToggleFilm={() => props.onToggleFilm(movie)}/>
+    <MovieGroupSummary movie={movie} compact={false} onDetails={onDetails} releaseLabel={releaseLabel} saved={props.films.some(film => film.id === movie.id)} watched={watched} description={<FilmDescription movie={movie} preview/>} onToggleFilm={() => props.onToggleFilm(movie)}/>
     <div className="cc-upcoming-actions">
       <button className="cc-watchlist-showtimes" aria-expanded={showtimesOpen} aria-controls={showtimesId} onClick={() => setShowtimesOpen(value => !value)}>{showtimesOpen ? 'Hide showtimes' : 'Find showtimes'} <ChevronDown size={14}/></button>
       <MovieListAction film={savedFilm(movie)}/>

@@ -1,8 +1,5 @@
 .cc-diary {
-  --hairline: #ded3c3;
-  --card: #fffaf2;
   --gold: #dba456;
-  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   max-width: 1120px;
   margin-inline: auto;
   padding-bottom: 80px;
@@ -34,7 +31,7 @@
 .cc-diary button:disabled { opacity: .35; cursor: default; }
 .cc-diary-hero, .cc-diary-summary {
   color: #fff6e6;
-  background: radial-gradient(ellipse at 80% -30%, #9b4543, transparent 65%), linear-gradient(115deg,#41171f,#70262e);
+  background: var(--marquee);
   border-radius: 14px;
   overflow: hidden;
   position: relative;
@@ -44,13 +41,6 @@
   align-items: center;
   justify-content: space-between;
   padding: 36px 5%;
-}
-.cc-diary-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-radial-gradient(circle at 81% 85%, transparent 0 18px,#edc58738 19px,transparent 20px);
-  mask-image: linear-gradient(90deg,transparent 32%,black 78%);
 }
 .cc-diary-hero-content { position: relative; }
 .cc-diary-hero-content p { margin: 6px 0 24px; color: #f1d8bd; font: 15px var(--sans); }

@@ -4,7 +4,7 @@ import { Movie } from '../types/Movie';
 import { translateDescription } from '../services/translationService';
 import { plainDescription } from './ScreeningRow';
 
-export default function FilmDescription({ movie }: { movie: Movie }) {
+export default function FilmDescription({ movie, preview }: { movie: Movie; preview?: boolean }) {
   const original = plainDescription(movie.overview).trim();
   const [translation, setTranslation] = useState('');
   const [showEnglish, setShowEnglish] = useState(false);
@@ -32,9 +32,16 @@ export default function FilmDescription({ movie }: { movie: Movie }) {
     }
   };
 
+  const [expanded, setExpanded] = useState(false);
+  const description = showEnglish ? translation : original;
+  const fold = preview && description.length > 200;
   const canTranslate = original && original !== 'No description available.' && movie.overviewLanguage !== 'en';
   return <>
-    <p className="cc-detail-synopsis" lang={showEnglish ? 'en' : movie.overviewLanguage} aria-live="polite">{showEnglish ? translation : original}</p>
+    <p className="cc-detail-synopsis" lang={showEnglish ? 'en' : movie.overviewLanguage} aria-live="polite">{fold && !expanded
+      ? description.slice(0, 200).replace(/\s+\S*$/, '') + '…'
+      : description}</p>
+    {fold && <button type="button" className="cc-text-button cc-read-synopsis" aria-expanded={expanded}
+      onClick={() => setExpanded(value => !value)}>{expanded ? 'Show less' : 'Read full synopsis'}</button>}
     {canTranslate && <div className="cc-translation">
       <button disabled={loading} onClick={showEnglish ? () => setShowEnglish(false) : translate}>
         <Languages size={15} aria-hidden="true"/>{loading ? 'Translating…' : showEnglish ? 'Show original' : 'Translate to English'}
