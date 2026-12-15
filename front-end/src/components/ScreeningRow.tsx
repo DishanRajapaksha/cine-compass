@@ -1,5 +1,8 @@
+import AddViewing from './AddViewing';
+import { savedFilm } from '../lib/movieLists';
+import { screeningRecord } from '../lib/viewingDiary';
 import React, { useId, useState } from 'react';
-import { Bookmark, Check, ExternalLink, EyeClosed, CalendarPlus, Calendar, CalendarDays, Ticket, MoreHorizontal } from 'lucide-react';
+import { Bookmark, Check, ExternalLink, CalendarPlus, Calendar, CalendarDays, Ticket, MoreHorizontal } from 'lucide-react';
 import { formatDuration, Screening, amsterdamDate, dateLabel, languageName, publishedScreeningLabel, screeningTime } from '../lib/schedule';
 import { hasEnglishSubtitles } from '../lib/utils';
 import ImdbLink from './ImdbLink';
@@ -8,11 +11,11 @@ export const plainDescription = (html: string) => {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   return doc.body.textContent || '';
 };
-export default function ScreeningRow({ screening: {movie, showtime}, compact, inlineCompactActions, showDate, showCity = true, grouped, publishedCount, onAlternatives, saved, selected, unavailable, available, onSave, onSelect, onDetails, onMarkWatched, onPlan, onPlanBefore, availabilityDirection = 'after', filmSaved, onToggleFilm }: {
+export default function ScreeningRow({ screening: {movie, showtime}, compact, inlineCompactActions, showDate, showCity = true, grouped, publishedCount, onAlternatives, saved, selected, unavailable, available, onSave, onSelect, onDetails, onPlan, onPlanBefore, availabilityDirection = 'after', filmSaved, onToggleFilm }: {
   onPlanBefore?: () => void; availabilityDirection?: 'before' | 'after';
   publishedCount?: number; onAlternatives?: () => void;
   grouped?: boolean; showDate?: boolean; showCity?: boolean; filmSaved?: boolean; onToggleFilm?: () => void; screening: Screening; compact: boolean; inlineCompactActions?: boolean; saved: boolean; selected: boolean; unavailable: boolean; available?: boolean;
-  onSave: () => void; onSelect: () => void; onDetails: () => void; onMarkWatched?: () => void; onPlan?: () => void;
+  onSave: () => void; onSelect: () => void; onDetails: () => void; onPlan?: () => void;
 }) {
   const [moreOpen,setMoreOpen] = useState(false);
   const moreId = useId();
@@ -29,7 +32,7 @@ export default function ScreeningRow({ screening: {movie, showtime}, compact, in
         <span className={compact ? 'cc-compact-primary' : 'cc-screening-primary'}>
         {!grouped && <ImdbLink title={movie.title} year={movie.releaseYear}/>}
         {!grouped && onToggleFilm && <button className="cc-film-watchlist" aria-label={`${filmSaved ? 'Remove' : 'Save'} film ${movie.title} ${filmSaved ? 'from' : 'to'} watchlist`} title={filmSaved ? 'Remove film from watchlist' : 'Save film to watchlist'} aria-pressed={Boolean(filmSaved)} onClick={onToggleFilm}><Bookmark size={13} fill={filmSaved ? 'currentColor' : 'none'}/><span className="cc-action-label">{filmSaved ? 'On watchlist' : 'Watchlist'}</span></button>}
-        {inlineActions && !grouped && onMarkWatched && <button className="cc-mark-watched" onClick={onMarkWatched} aria-label={`Watched: ${movie.title}`} title="Watched"><EyeClosed size={13}/><span className="cc-action-label">Watched</span></button>}
+        {inlineActions && <AddViewing film={savedFilm(movie)} screening={screeningRecord({movie,showtime})}/>}
         {showtime.ticketingUrl && <a href={showtime.ticketingUrl} target="_blank" rel="noopener noreferrer" aria-label={`Tickets for ${movie.title}`} title="Tickets (opens in a new tab)"><Ticket size={14}/><span className="cc-action-label">Tickets</span><ExternalLink className="cc-action-label" size={13}/></a>}
         <button title={saved ? 'Remove saved screening' : 'Save'} className={`cc-screening-save ${saved ? 'is-saved' : ''}`} onClick={onSave} aria-label={`${saved ? 'Remove' : 'Save'} ${movie.title} at ${screeningTime(showtime.startDate)}`} aria-pressed={saved}>{saved ? <Check size={14}/> : <Calendar size={14}/>}<span className="cc-action-label">{saved ? 'Screening saved' : 'Save'}</span></button>
         {inlineActions && onAlternatives && <button type="button" onClick={onAlternatives} aria-label={`Alternative screenings for ${movie.title}`} title="Alternative screenings"><CalendarDays size={14}/><span className="cc-action-label">Alternatives</span></button>}
@@ -44,7 +47,7 @@ export default function ScreeningRow({ screening: {movie, showtime}, compact, in
           {showtime.ticketingUrl && <a href={showtime.ticketingUrl} target="_blank" rel="noopener noreferrer" aria-label={`Tickets for ${movie.title}`}><Ticket size={16}/> Tickets <ExternalLink size={13}/></a>}
           <button aria-label={`${saved ? 'Remove' : 'Save'} ${movie.title} at ${screeningTime(showtime.startDate)}`} aria-pressed={saved} onClick={() => {setMoreOpen(false);onSave();}}>{saved ? <Check size={16}/> : <Calendar size={16}/>} {saved ? 'Remove saved screening' : 'Save'}</button>
         </div>
-        {!grouped && onMarkWatched && <button onClick={() => {setMoreOpen(false);onMarkWatched();}}><EyeClosed size={16}/> Watched</button>}
+        <AddViewing mode="menu" film={savedFilm(movie)} screening={screeningRecord({movie,showtime})} onOpen={() => setMoreOpen(false)}/>
         {onAlternatives && <button onClick={() => {setMoreOpen(false);onAlternatives();}}><CalendarDays size={16}/> Alternative screenings</button>}
         {onPlanBefore && <button onClick={() => {setMoreOpen(false);onPlanBefore();}}>Plan before</button>}
         {onPlan && <button aria-label={`Plan after ${movie.title} at ${screeningTime(showtime.startDate)}`} aria-pressed={selected} onClick={() => {setMoreOpen(false);onPlan();}}><CalendarPlus size={16}/> Plan after</button>}

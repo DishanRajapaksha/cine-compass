@@ -11,7 +11,7 @@ function titleYear(movie:MovieIdentity):string|undefined {
   return title && year && Number.isFinite(year) && year>0 ? `${title}\u0000${year}` : undefined;
 }
 export function createWatchedMovieMatcher(watched:WatchedMovie[]):(movie:MovieIdentity)=>boolean {
-  const ids=new Set(watched.map(movie=>movieId(movie.id)));
+  const ids=new Set(watched.map(movie=>movieId(movie.id)).filter(Boolean));
   const films=new Set(watched.map(titleYear).filter((key):key is string=>key !== undefined));
   return movie => ids.has(movieId(movie.id)) || films.has(titleYear(movie) || '');
 }

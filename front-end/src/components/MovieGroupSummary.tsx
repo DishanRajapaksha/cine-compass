@@ -1,12 +1,14 @@
+import AddViewing from './AddViewing';
+import { savedFilm } from '../lib/movieLists';
 import React, { useState } from 'react';
-import { Bookmark, EyeClosed, Film } from 'lucide-react';
+import { Bookmark, Film } from 'lucide-react';
 import { Movie } from '../types/Movie';
 import { formatDuration, languageName, publishedScreeningLabel } from '../lib/schedule';
 import { plainDescription } from './ScreeningRow';
 import ImdbLink from './ImdbLink';
 
-type Props = {movie:Movie;count?:number;publishedCount?:number;releaseLabel?:string;compact:boolean;saved:boolean;watched?:boolean;description?:React.ReactNode;onDetails?:()=>void;onToggleFilm:()=>void;onMarkWatched:()=>void};
-export default function MovieGroupSummary({movie,count,publishedCount,releaseLabel,description,compact,saved,watched,onDetails,onToggleFilm,onMarkWatched}:Props) {
+type Props = {movie:Movie;count?:number;publishedCount?:number;releaseLabel?:string;compact:boolean;saved:boolean;watched?:boolean;description?:React.ReactNode;onDetails?:()=>void;onToggleFilm:()=>void};
+export default function MovieGroupSummary({movie,count,publishedCount,releaseLabel,description,compact,saved,watched,onDetails,onToggleFilm}:Props) {
   const [posterFailed,setPosterFailed] = useState(false);
   return <div className={`cc-movie-summary${compact ? ' is-compact-summary' : ''}`}>
     {!compact && (onDetails ? <button className="cc-movie-summary-poster" onClick={onDetails} aria-label={`Details for ${movie.title}`} title={`Details for ${movie.title}`}>
@@ -22,7 +24,7 @@ export default function MovieGroupSummary({movie,count,publishedCount,releaseLab
         <ImdbLink title={movie.title} year={movie.releaseYear}/>
         {watched ? <span className="cc-watched-label">Watched</span> : <>
           <button aria-label={`${saved ? 'Remove' : 'Save'} film ${movie.title} ${saved ? 'from' : 'to'} watchlist`} aria-pressed={saved} onClick={onToggleFilm}><Bookmark size={14} fill={saved ? 'currentColor' : 'none'}/>{saved ? 'On watchlist' : 'Watchlist'}</button>
-          <button aria-label={`Watched: ${movie.title}`} onClick={onMarkWatched}><EyeClosed size={14}/>Watched</button>
+          {count === undefined && <AddViewing mode="summary" film={savedFilm(movie)}/>}
         </>}
       </div>
     </div>

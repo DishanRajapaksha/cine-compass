@@ -7,7 +7,8 @@ namespace CineCompass.Api.Cineville;
 internal static class AccountMovieLists
 {
     public static MovieListSummary[] Summaries(string? json) =>
-        MovieListSettings.Read(MovieListSettings.Parse(json)).OfType<JsonObject>().Select(list =>
+        MovieListSettings.Read(MovieListSettings.Parse(json)).OfType<JsonObject>()
+            .Where(list => MovieListSettings.Text(list["id"]) != MovieListSettings.WatchedId).Select(list =>
         {
             var id = MovieListSettings.Text(list["id"])!;
             return new MovieListSummary(id, MovieListSettings.Text(list["name"])!, HidesWatched(list, id));
@@ -15,14 +16,16 @@ internal static class AccountMovieLists
 
     public static AccountMovie[] Read(string? json, string? id)
     {
-        var lists = MovieListSettings.Read(MovieListSettings.Parse(json));
+        var settings = MovieListSettings.Parse(json);
+        var lists = MovieListSettings.Read(settings);
+        if (id == MovieListSettings.WatchedId) return DiaryFilms.Read(settings, lists);
         var list = RequireList(lists, id);
         var movies = list["films"]!.AsArray().Select(Movie).ToArray();
-        if (id is MovieListSettings.WatchedId or MovieListSettings.HiddenId) return movies;
+        if (id == MovieListSettings.HiddenId) return movies;
 
         var excluded = MovieListSettings.Films(lists, MovieListSettings.HiddenId).Select(Movie);
         if (HidesWatched(list, id!))
-            excluded = excluded.Concat(MovieListSettings.Films(lists, MovieListSettings.WatchedId).Select(Movie));
+            excluded = excluded.Concat(DiaryFilms.Read(settings, lists));
         return new WatchedMovieMatcher(excluded).Visible(movies);
     }
 
@@ -37,6 +40,8 @@ internal static class AccountMovieLists
             {
                 var films = list["films"]!.AsArray();
                 var changed = !films.Select(Movie).Any(existing => WatchedMovieMatcher.Id(existing.Id) == WatchedMovieMatcher.Id(movie.Id));
+                if (changed && MovieListSettings.Text(list["id"]) == MovieListSettings.WatchedId)
+                    changed = new WatchedMovieMatcher(DiaryFilms.Visits(settings)).Visible([movie]).Length > 0;
                 if (changed) films.Add(MovieNode(movie, film));
                 return new MovieListMembership(MovieListSettings.Text(list["id"])!, MovieListSettings.Text(list["name"])!, changed);
             }).ToArray();

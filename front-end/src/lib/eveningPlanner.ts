@@ -1,4 +1,4 @@
-import { amsterdamDate, Screening } from './schedule';
+import { Screening } from './schedule';
 
 export type PlanDirection = 'before' | 'after';
 export type TravelTimes = { from: string; to: string; minutes: number }[];
@@ -48,38 +48,4 @@ export function screeningGap(first: Screening, second: Screening, prefs: Planner
   const wait = interval - travel;
   if (wait < 0 || (prefs.maxWait !== null && wait > prefs.maxWait)) return null;
   return { interval, travel, wait };
-}
-
-export type DoubleBill = {
-  first: Screening;
-  second: Screening;
-  gap: NonNullable<ReturnType<typeof screeningGap>>;
-  savedFilms: number;
-};
-
-export function findDoubleBills(screenings: Screening[], prefs: PlannerPreferences, watchlist: Set<string>, now = Date.now()) {
-  const days = new Map<string, Screening[]>();
-  for (const screening of screenings) {
-    if (!hasFinish(screening) || Date.parse(screening.showtime.startDate) < now) continue;
-    const day = amsterdamDate(screening.showtime.startDate);
-    const items = days.get(day) ?? [];
-    items.push(screening);
-    days.set(day, items);
-  }
-  const pairs: DoubleBill[] = [];
-  for (const day of Array.from(days.values())) {
-    day.sort((a, b) => Date.parse(a.showtime.startDate) - Date.parse(b.showtime.startDate));
-    for (let i = 0; i < day.length; i++) {
-      const first = day[i];
-      for (let j = i + 1; j < day.length; j++) {
-        const second = day[j];
-        if (first.movie.id === second.movie.id) continue;
-        const gap = screeningGap(first, second, prefs);
-        if (gap) pairs.push({first, second, gap,
-          savedFilms: Number(watchlist.has(first.movie.id)) + Number(watchlist.has(second.movie.id))});
-      }
-    }
-  }
-  return pairs.sort((a, b) => b.savedFilms - a.savedFilms || a.gap.wait - b.gap.wait ||
-    Date.parse(a.second.showtime.endDate) - Date.parse(b.second.showtime.endDate));
 }

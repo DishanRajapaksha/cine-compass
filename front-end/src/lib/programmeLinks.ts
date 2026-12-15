@@ -23,6 +23,7 @@ export function readProgrammeLink(hash = window.location.hash): ProgrammeLink {
   const current: ProgrammeLink = {page};
   const get = (key: string) => params.get(key) || undefined;
   if (page === 'lists') current.listId = get('list');
+  if (current.listId === 'watched') return {page:'diary'};
   current.filmId = get('film');
   if (current.filmId) {
     current.screeningId = get('screening');

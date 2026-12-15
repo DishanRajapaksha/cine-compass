@@ -44,6 +44,7 @@ internal static class MovieListSettings
 
     private static void Normalize(JsonObject settings, string? previous)
     {
+        settings.Remove("cinecompass_viewing_costs");
         var hasLegacy = settings.ContainsKey(LegacyWatchlist) || settings.ContainsKey(LegacyWatched) || settings.ContainsKey(LegacyHidden);
         var hasLists = settings.ContainsKey(Key);
         var submitted = Array(settings[Key]);
@@ -112,7 +113,7 @@ internal static class MovieListSettings
     private static JsonArray UniqueFilms(IEnumerable<JsonObject> films) =>
         new(films.GroupBy(film => Text(film["id"])).Select(group => group.Last()).ToArray<JsonNode?>());
 
-    private static JsonArray? Array(JsonNode? node)
+    internal static JsonArray? Array(JsonNode? node)
     {
         try { return Text(node) is { } text ? JsonNode.Parse(text) as JsonArray : null; }
         catch (JsonException) { return null; }

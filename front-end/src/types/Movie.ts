@@ -67,6 +67,7 @@ export interface WatchedMovie {
 export type ReservationState = 'saved' | 'reserved' | 'confirmed' | 'cancelled';
 
 export interface SavedShowtime {
+  releaseYear?: number;
   reservationState?: ReservationState;
   runtime?: number;
   audio?: string;

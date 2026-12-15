@@ -12,6 +12,24 @@ using Xunit;
 public sealed class ScreeningNotificationTests
 {
     [Fact]
+    public void Diary_visits_filter_lists_and_reminders_without_duplicating_repeat_visits()
+    {
+        var json = JsonSerializer.Serialize(new Dictionary<string, string> {
+            [MovieListSettings.Key] = """
+              [{"id":"watchlist","name":"Watchlist","films":[{"id":"film","title":"A Film","posterPath":""},{"id":"remake","title":"A Film","year":2026,"posterPath":""}]}]
+              """,
+            ["cinecompass_viewing_diary"] = """
+              [{"filmId":"film","title":"A Film","date":"2026-01-01"},{"filmId":"film","title":"A Film","date":"2026-02-01"}]
+              """
+        });
+        Assert.Equal("film", Assert.Single(AccountMovieLists.Read(json, "watched")).Id);
+        Assert.Equal("remake", Assert.Single(AccountMovieLists.Read(json, "watchlist")).Id);
+        Assert.DoesNotContain(AccountMovieLists.Summaries(json), list => list.Id == "watched");
+        var reminders = ReminderSettings.Parse("""{"lookAheadDays":365,"filmIds":[],"listIds":["watchlist"]}""")!;
+        Assert.Equal("remake", Assert.Single(reminders.FilmRules(MovieListSettings.Parse(json))).FilmId);
+    }
+
+    [Fact]
     public void Whole_list_reminders_respect_watched_visibility_and_individual_reminders_are_independent()
     {
         const string lists = """

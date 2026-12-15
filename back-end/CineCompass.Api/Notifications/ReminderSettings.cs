@@ -67,12 +67,14 @@ internal sealed record ReminderSettings(ReminderFilters Global, HashSet<string> 
             yield return (WatchedMovieMatcher.Id(id), FilmFilters.GetValueOrDefault(id, Global));
         if (ListIds.Count == 0) yield break;
         var lists = MovieListSettings.Read(settings);
-        var watched = MovieListSettings.Films(lists, MovieListSettings.WatchedId).Select(AccountMovieLists.Movie);
+        var watched = DiaryFilms.Read(settings, lists);
         var matcher = new WatchedMovieMatcher(watched);
         foreach (var list in lists.OfType<JsonObject>())
         {
             if (MovieListSettings.Text(list["id"]) is not { } id || !ListIds.Contains(id)) continue;
-            var films = MovieListSettings.Films(lists, id).Select(AccountMovieLists.Movie).ToArray();
+            var films = id == MovieListSettings.WatchedId
+                ? watched.Where(movie => movie.Id.Length > 0).ToArray()
+                : MovieListSettings.Films(lists, id).Select(AccountMovieLists.Movie).ToArray();
             if (AccountMovieLists.HidesWatched(list, id))
                 films = matcher.Visible(films);
             var filters = ListFilters.GetValueOrDefault(id, Global);

@@ -8,9 +8,15 @@ import { MovieList } from './types/Movie';
 import * as dateUtils from './lib/utils';
 jest.mock('./services/movieService');
 const service = movieService as jest.Mocked<typeof movieService>;
+function openDiary() {
+  fireEvent.click(screen.getByRole('button',{name:'More pages'}));
+  fireEvent.click(screen.getByRole('menuitem',{name:'Viewing diary'}));
+}
 const storedLists = (): MovieList[] => JSON.parse(localStorage.getItem(movieListsKey) || '[]');
 const storedFilms = (id: string) => storedLists().find(list => list.id === id)?.films;
 beforeEach(() => {
+  Object.defineProperty(HTMLDialogElement.prototype,'showModal',{configurable:true,value:function() {this.setAttribute('open','');}});
+  Object.defineProperty(HTMLDialogElement.prototype,'close',{configurable:true,value:function() {this.removeAttribute('open');}});
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-01T12:00:00Z'));
   jest.spyOn(dateUtils, 'getCurrentDateInAmsterdam').mockReturnValue('2026-10-01');
   jest.spyOn(dateUtils, 'getCurrentTimeInAmsterdam').mockReturnValue('14:00');
@@ -50,7 +56,8 @@ test('searches the full film catalogue, loads more results and uses the existing
   await screen.findByRole('article',{name:'Search result Afterschool'});
   expect(service.searchFilms).toHaveBeenLastCalledWith('Aftersun','page-two',expect.any(AbortSignal));
   expect(screen.getAllByRole('article',{name:'Search result Aftersun'})).toHaveLength(1);
-  fireEvent.click(result.getByRole('button',{name:'Watched: Aftersun'}));
+  fireEvent.click(result.getByRole('button',{name:'Add a viewing: Aftersun'}));
+  fireEvent.click(screen.getByRole('button',{name:'Save without date'}));
   expect(result.getByText('Watched')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Watchlist'}));
   expect(screen.getByRole('tab',{name:'Movies 0'})).toBeInTheDocument();
@@ -97,7 +104,7 @@ test('watchlist filter keeps films when the last saved screening is removed',asy
   expect(screen.getByText('Your watchlist is empty.')).toBeInTheDocument();
 });
 
-test('marks a film watched across views and reloads, then restores it from Lists',async () => {
+test('marks a film watched across views and reloads, then restores it from the diary',async () => {
   Object.defineProperty(HTMLDialogElement.prototype,'showModal',{configurable:true,value:function() {this.setAttribute('open','');}});
   Object.defineProperty(HTMLDialogElement.prototype,'close',{configurable:true,value:function() {this.removeAttribute('open');}});
   const response=await service.getPopularMovies();
@@ -106,7 +113,8 @@ test('marks a film watched across views and reloads, then restores it from Lists
   const view=render(<App/>);
   await screen.findAllByRole('button',{name:'Perfect Days'});
   fireEvent.click(screen.getAllByRole('button',{name:/^Save Perfect Days/})[0]);
-  fireEvent.click(screen.getAllByRole('button',{name:'Watched: Perfect Days'})[0]);
+  fireEvent.click(screen.getAllByRole('button',{name:'Add a viewing: Perfect Days'})[0]);
+  fireEvent.click(screen.getByRole('button',{name:'Save without date'}));
   expect(screen.queryByRole('button',{name:'Perfect Days'})).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Compact'}));
   fireEvent.click(screen.getByRole('button',{name:'Reset filters'}));
@@ -123,9 +131,10 @@ test('marks a film watched across views and reloads, then restores it from Lists
   expect(within(dialog).queryByRole('heading',{name:/Watched films/})).not.toBeInTheDocument();
   fireEvent.click(within(dialog).getByRole('button',{name:'Close settings'}));
   fireEvent.click(screen.getByRole('button',{name:'Lists'}));
-  fireEvent.click(within(screen.getByRole('navigation',{name:'Movie lists'})).getByRole('button',{name:'Watched 1'}));
+  expect(within(screen.getByRole('navigation',{name:'Movie lists'})).queryByText('Watched')).not.toBeInTheDocument();
+  openDiary();
   fireEvent.click(screen.getByRole('button',{name:'Restore Perfect Days'}));
-  expect(screen.getByText('No watched films yet')).toBeInTheDocument();
+  expect(screen.getByText('No viewings yet')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Schedule'}));
   expect(screen.getAllByRole('button',{name:'Perfect Days'})).toHaveLength(2);
   expect(storedFilms(watchlistId)).toHaveLength(1);
@@ -233,7 +242,7 @@ test('restoring a cached page after midnight refreshes the date and time window'
 test('resuming and reopening preserve an explicitly chosen future date and time',async () => {
   const view = render(<App/>);
   await screen.findByRole('button',{name:'Perfect Days'});
-  fireEvent.click(screen.getByRole('button',{name:'Tomorrow'}));
+  fireEvent.change(screen.getByRole('combobox',{name:'Date shortcuts'}),{target:{value:'tomorrow'}});
   fireEvent.input(screen.getByLabelText('After'),{target:{value:'10:00'}});
   jest.mocked(dateUtils.getCurrentTimeInAmsterdam).mockReturnValue('18:30');
   fireEvent(document,new Event('visibilitychange'));
@@ -267,7 +276,11 @@ test('date navigation and date inputs preserve every non-time filter and search'
     expect(screen.getByRole('combobox',{name:'Special screenings'})).toHaveValue('Premiere');
   };
   for (const name of ['Next day','Previous day','Tomorrow','Today']) {
-    fireEvent.click(screen.getByRole('button',{name}));
+    if (name === 'Tomorrow' || name === 'Today') {
+      fireEvent.change(screen.getByRole('combobox',{name:'Date shortcuts'}),{target:{value:name.toLowerCase()}});
+    } else {
+      fireEvent.click(screen.getByRole('button',{name}));
+    }
     expectPreserved();
     expect(screen.getByLabelText('After')).toHaveValue(name==='Today' || name==='Previous day' ? '14:00' : '00:00');
     expect(screen.getByLabelText('Before')).toHaveValue('23:59');
@@ -508,12 +521,12 @@ test('film details can save a film without saving the selected screening',async 
   expect(storedFilms(watchlistId)).toEqual([]);
 });
 
-test('poster rows offer Watched and Plan after directly',async () => {
+test('poster rows offer Add a viewing and Plan after directly',async () => {
   render(<App/>);
   await screen.findByRole('button',{name:'Perfect Days'});
   expect(screen.queryByRole('button',{name:/More actions for Perfect Days/})).not.toBeInTheDocument();
-  const watched=screen.getByRole('button',{name:'Watched: Perfect Days'});
-  expect(watched.querySelector('svg.lucide-eye-closed')).toBeInTheDocument();
+  const watched=screen.getByRole('button',{name:'Add a viewing: Perfect Days'});
+  expect(watched.querySelector('svg.lucide-book-plus')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Plan after Perfect Days at 23:58'}));
   expect(JSON.parse(localStorage.getItem('cineville_saved_showtimes') || '[]')).toHaveLength(0);
   expect(screen.getByText('After Perfect Days')).toBeInTheDocument();
@@ -533,7 +546,7 @@ test('compact primary actions and More share save state, and More closes after s
   expect(actions.getByRole('link',{name:'Search IMDb for Perfect Days 2023'})).toBeInTheDocument();
   expect(actions.getByRole('link',{name:'Tickets for Perfect Days'})).toHaveAttribute('href','https://example.com/tickets');
   expect(actions.getByRole('button',{name:'Save film Perfect Days to watchlist'})).toBeInTheDocument();
-  expect(actions.getByRole('button',{name:'Watched'}).querySelector('svg.lucide-eye-closed')).toBeInTheDocument();
+  expect(actions.getByRole('button',{name:'Add a viewing'}).querySelector('svg.lucide-book-plus')).toBeInTheDocument();
   expect(actions.getByRole('button',{name:'Plan after Perfect Days at 23:58'})).toBeInTheDocument();
   fireEvent.click(actions.getByRole('button',{name:'Save Perfect Days at 23:58'}));
   expect(more).toHaveAttribute('aria-expanded','false');
@@ -700,7 +713,8 @@ test.each([
   fireEvent.click(screen.getByRole('button',{name:'Poster grid'}));
   expect(screen.queryByRole('button',{name:`Details for ${title}`})).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Lists'}));
-  fireEvent.click(within(screen.getByRole('navigation',{name:'Movie lists'})).getByRole('button',{name:'Watched 1'}));
+  expect(within(screen.getByRole('navigation',{name:'Movie lists'})).queryByText('Watched')).not.toBeInTheDocument();
+  openDiary();
   fireEvent.click(screen.getByRole('button',{name:`Restore ${oldTitle}`}));
   fireEvent.click(screen.getByRole('button',{name:'More pages'}));
   fireEvent.click(screen.getByRole('menuitem',{name:page}));
@@ -745,7 +759,8 @@ test('manages independent custom list membership for watched catalogue films', a
   expect(pickerTrigger).toHaveFocus();
   expect(pickerTrigger).toHaveAttribute('aria-expanded','false');
   fireEvent.click(result.getByRole('button',{name:'Save film Perfect Days to watchlist'}));
-  fireEvent.click(result.getByRole('button',{name:'Watched: Perfect Days'}));
+  fireEvent.click(result.getByRole('button',{name:'Add a viewing: Perfect Days'}));
+  fireEvent.click(screen.getByRole('button',{name:'Save without date'}));
   expect(storedFilms(watchlistId)).toHaveLength(1);
   expect(storedFilms(watchedListId)).toHaveLength(1);
   fireEvent.click(screen.getByRole('button',{name:'Watchlist'}));
@@ -771,8 +786,9 @@ test('manages independent custom list membership for watched catalogue films', a
   await screen.findByRole('heading',{name:'Watchlist'});
   fireEvent.click(screen.getByRole('button',{name:'Rewatch 1'}));
   expect(screen.getByRole('heading',{name:'Perfect Days'})).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'Watched 1'}));
+  openDiary();
   fireEvent.click(screen.getByRole('button',{name:'Restore Perfect Days'}));
+  fireEvent.click(screen.getByRole('button',{name:'Lists'}));
   expect(within(screen.getByRole('navigation',{name:'Movie lists'})).getByRole('button',{name:'Watchlist 1'})).toBeInTheDocument();
 });
 
@@ -797,7 +813,7 @@ test('hides films across browsing views and restores their existing memberships'
   };
   await screen.findByRole('button',{name:movie.title});
   fireEvent.click(nav().getByRole('button',{name:'Lists'}));
-  chooseList('Watched 1');
+  openDiary();
   fireEvent.click(screen.getByRole('button',{name:'Move An Unwanted Film to Hidden'}));
   expect(storedFilms(watchedListId)).toEqual([]);
   expect(storedFilms(hiddenListId)).toEqual([watchedMovie]);
@@ -845,9 +861,9 @@ test('recovers missing and broken Watched posters while retaining the original e
   await screen.findByRole('button',{name:'Perfect Days'});
   fireEvent.click(within(screen.getByRole('navigation',{name:'Main navigation'})).getByRole('button',{name:'Lists'}));
   expect(service.getFilmPoster).not.toHaveBeenCalled();
-  fireEvent.click(within(screen.getByRole('navigation',{name:'Movie lists'})).getByRole('button',{name:'Watched 5'}));
+  openDiary();
 
-  const watched = screen.getByRole('region',{name:'Watched'});
+  const watched = screen.getByRole('region',{name:'Undated films'});
   fireEvent.error(watched.querySelector('img[src="https://example.com/obsolete.jpg"]')!);
   await waitFor(() => expect(watched.querySelectorAll('img[src^="https://example.com/old-"]')).toHaveLength(5));
   expect(storedFilms(watchedListId)).toEqual(films.map(film => ({...film,posterPath:`https://example.com/${film.id}.jpg`})));
@@ -887,14 +903,15 @@ test('hides watched films per list without removing membership and remembers the
   expect(screen.getByRole('heading',{name:'Perfect Days'})).toBeInTheDocument();
   fireEvent.click(screen.getByRole('checkbox',{name:'Hide watched'}));
 
-  choose('Watched 1');
+  openDiary();
   fireEvent.click(screen.getByRole('button',{name:'Restore Perfect Days'}));
+  fireEvent.click(screen.getByRole('button',{name:'Lists'}));
   choose('Film club 1');
   expect(screen.getByRole('checkbox',{name:'Hide watched'})).toBeChecked();
   expect(screen.getByRole('heading',{name:'Perfect Days'})).toBeInTheDocument();
 });
 
-test('finds double bills and can plan backwards from the second screening', async () => {
+test('can plan backwards from a later screening', async () => {
   const initial = await service.getPopularMovies();
   const base = initial.results[0];
   const showtime = base.showtimes[0];
@@ -907,11 +924,6 @@ test('finds double bills and can plan backwards from the second screening', asyn
   service.getPopularMovies.mockResolvedValue({...initial, results: [early, late]});
   render(<App/>);
   await screen.findByRole('button',{name:'Late Film'});
-  fireEvent.click(screen.getByRole('button',{name:'Find double bills'}));
-  const results = within(screen.getByRole('region',{name:'Double bills'}));
-  expect(results.getByText(/1 compatible pair/)).toBeInTheDocument();
-  expect(results.getByText(/5 min between screenings/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'Back to programme'}));
   fireEvent.click(screen.getByRole('button',{name:/Plan after Late Film/}));
   expect(screen.queryByRole('button',{name:'Early Film'})).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Plan before'}));
@@ -922,20 +934,26 @@ test('finds double bills and can plan backwards from the second screening', asyn
 test('applies relative presets and clears individual filter chips', async () => {
   render(<App/>);
   await screen.findByRole('button',{name:'Perfect Days'});
-  fireEvent.change(screen.getByRole('combobox',{name:'Date shortcuts'}),{target:{value:'nextWeek'}});
-  expect(screen.getByLabelText('From')).toHaveValue('2026-10-05');
-  expect(screen.getByLabelText('To')).toHaveValue('2026-10-11');
+  const shortcuts = screen.getByRole('combobox',{name:'Date shortcuts'});
+  expect(within(shortcuts).getAllByRole('option').slice(1).map(option => option.textContent)).toEqual(['Today','Tomorrow','This weekend']);
+  fireEvent.change(shortcuts,{target:{value:'weekend'}});
+  expect(screen.getByLabelText('From')).toHaveValue('2026-10-02');
+  expect(screen.getByLabelText('To')).toHaveValue('2026-10-04');
   fireEvent.change(screen.getByRole('textbox',{name:'Search films'}),{target:{value:'Perfect'}});
   fireEvent.click(screen.getByRole('button',{name:'Save current filters'}));
   fireEvent.change(screen.getByLabelText('Preset name'),{target:{value:'Cinema week'}});
   fireEvent.change(screen.getByLabelText('Dates on apply'),{target:{value:'nextWeek'}});
   fireEvent.click(screen.getByRole('button',{name:'Save preset'}));
+  expect(screen.queryByRole('button',{name:'Remove filter Search “Perfect”'})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Show active filters'}));
   fireEvent.click(screen.getByRole('button',{name:'Remove filter Search “Perfect”'}));
   expect(screen.getByRole('textbox',{name:'Search films'})).toHaveValue('');
   jest.spyOn(dateUtils,'getCurrentDateInAmsterdam').mockReturnValue('2026-10-08');
   fireEvent.click(screen.getByRole('button',{name:'Apply again'}));
   expect(screen.getByLabelText('From')).toHaveValue('2026-10-12');
   expect(screen.getByRole('textbox',{name:'Search films'})).toHaveValue('Perfect');
+  fireEvent.click(screen.getByRole('button',{name:'Hide active filters'}));
+  expect(screen.queryByRole('list',{name:'Active filters'})).not.toBeInTheDocument();
 });
 
 test('groups saved films by next local screening and upcoming catalogue releases', async () => {
@@ -965,7 +983,8 @@ test('groups saved films by next local screening and upcoming catalogue releases
 test('undo restores a watched film to the programme and restores a removed screening', async () => {
   render(<App/>);
   await screen.findByRole('button',{name:'Perfect Days'});
-  fireEvent.click(screen.getByRole('button',{name:'Watched: Perfect Days'}));
+  fireEvent.click(screen.getByRole('button',{name:'Add a viewing: Perfect Days'}));
+  fireEvent.click(screen.getByRole('button',{name:'Save without date'}));
   expect(screen.queryByRole('button',{name:'Perfect Days'})).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Undo'}));
   expect(screen.getByRole('button',{name:'Perfect Days'})).toBeInTheDocument();
@@ -1054,7 +1073,7 @@ test('keeps reservation status across reload and provides directions to the save
   expect(screen.getByLabelText('Reservation status')).toHaveValue('confirmed');
 });
 
-test('records repeated visits with ratings and calculates the annual subscription cost', async () => {
+test('records repeated visits with ratings and summarizes annual viewing time', async () => {
   jest.spyOn(window.crypto,'randomUUID')
     .mockReturnValueOnce('00000000-0000-4000-8000-000000001001')
     .mockReturnValueOnce('00000000-0000-4000-8000-000000001002');
@@ -1077,9 +1096,7 @@ test('records repeated visits with ratings and calculates the annual subscriptio
   const recap = within(screen.getByRole('region',{name:'Year in cinema'}));
   expect(recap.getByLabelText('Sep 2 visits')).toBeInTheDocument();
   expect(recap.getByText('4h 6m')).toBeInTheDocument();
-  fireEvent.change(recap.getByLabelText('Monthly price in euros'),{target:{value:'20'}});
-  fireEvent.change(recap.getByLabelText('Months paid in 2026'),{target:{value:'3'}});
-  expect(recap.getByText(/€\s*30\.00/)).toBeInTheDocument();
+  expect(recap.queryByText('Cineville subscription')).not.toBeInTheDocument();
 });
 
 test('stores cinema and auditorium preferences and shows a feasible screening with its departure time', async () => {
@@ -1128,7 +1145,90 @@ test('combines custom list filters and removes only the selected list chip', asy
   expect(screen.getByRole('button',{name:'Perfect Days'})).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'Another Film'})).toBeInTheDocument();
   expect(screen.queryByRole('button',{name:'Unlisted in Lists'})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Show active filters'}));
   fireEvent.click(screen.getByRole('button',{name:'Remove filter Classics'}));
   expect(screen.queryByRole('button',{name:'Another Film'})).not.toBeInTheDocument();
   expect(screen.getByRole('button',{name:'Perfect Days'})).toBeInTheDocument();
+});
+
+test('dating a watched film keeps it hidden until the last viewing is removed', async () => {
+  jest.spyOn(window.crypto,'randomUUID').mockReturnValue('00000000-0000-4000-8000-000000001003');
+  render(<App/>);
+  fireEvent.click(await screen.findByRole('button',{name:'Add a viewing: Perfect Days'}));
+  fireEvent.click(screen.getByRole('button',{name:'Save without date'}));
+  openDiary();
+  fireEvent.click(screen.getByRole('button',{name:'Add date for Perfect Days'}));
+  expect(screen.getByLabelText('Viewing date')).toHaveValue('');
+  fireEvent.change(screen.getByLabelText('Viewing date'),{target:{value:'2026-09-30'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save viewing'}));
+  expect(storedFilms(watchedListId)).toEqual([]);
+  expect(screen.getByRole('img',{name:'Perfect Days poster'})).toHaveAttribute('src','https://example.com/poster.jpg');
+  fireEvent.click(screen.getByRole('button',{name:'Year in cinema'}));
+  fireEvent.click(screen.getByRole('button',{name:/Sep, 1 visit/}));
+  expect(screen.getByRole('heading',{name:'September 2026'})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Week'}));
+  fireEvent.click(screen.getByRole('button',{name:/Wed, 1 visit/}));
+  expect(screen.getByRole('heading',{name:'30 September 2026'})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Schedule'}));
+  await screen.findByText('No screenings in this window.');
+  openDiary();
+  fireEvent.click(screen.getByRole('button',{name:'Edit viewing of Perfect Days'}));
+  fireEvent.click(screen.getByRole('button',{name:'Remove viewing'}));
+  fireEvent.click(screen.getByRole('button',{name:'Schedule'}));
+  expect(await screen.findByRole('button',{name:'Perfect Days'})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Undo'}));
+  expect(screen.queryByRole('button',{name:'Perfect Days'})).not.toBeInTheDocument();
+});
+
+test('a manual catalogue selection hides the matching film and preserves its poster and release year', async () => {
+  const film = (await service.getPopularMovies()).results[0];
+  service.searchFilms.mockResolvedValue({results:[film],nextCursor:null});
+  jest.spyOn(window.crypto,'randomUUID').mockReturnValue('00000000-0000-4000-8000-000000001004');
+  window.history.replaceState(null,'','#lists?list=watched');
+  render(<App/>);
+  fireEvent.click(await screen.findByRole('button',{name:'Add a viewing'}));
+  fireEvent.change(screen.getByLabelText('Film title'),{target:{value:'Perfect'}});
+  fireEvent.click(screen.getByRole('button',{name:'Find film'}));
+  fireEvent.click(await screen.findByRole('button',{name:'Perfect Days 2023'}));
+  expect(screen.getByLabelText('Release year')).toHaveValue(2023);
+  fireEvent.click(screen.getByRole('button',{name:'Save viewing'}));
+  expect(screen.getByRole('img',{name:'Perfect Days poster'})).toHaveAttribute('src',film.poster_path);
+  fireEvent.click(screen.getByRole('button',{name:'Schedule'}));
+  await screen.findByText('No screenings in this window.');
+});
+
+test('schedule preselects the exact screening, supports cancel, and records an edited past visit', async () => {
+  jest.spyOn(window.crypto,'randomUUID').mockReturnValue('00000000-0000-4000-8000-000000001005');
+  const response = await service.getPopularMovies();
+  const film = response.results[0];
+  const first = film.showtimes[0];
+  const second = {...first,id:'other',theaterName:'Filmhallen',theaterId:'filmhallen',subtitles:'en, nl'};
+  service.getPopularMovies.mockResolvedValue({...response, results:[{...film,directors:['Wim Wenders'],showtimes:[first,second]}]});
+  render(<App/>);
+  const row = within(await screen.findByRole('article',{name:/Perfect Days at .*Filmhallen/}));
+  fireEvent.click(row.getByRole('button',{name:'Add a viewing: Perfect Days'}));
+  fireEvent.click(screen.getByRole('button',{name:'Cancel'}));
+  expect(localStorage.getItem('cinecompass_viewing_diary')).toBeNull();
+  fireEvent.click(row.getByRole('button',{name:'Add a viewing: Perfect Days'}));
+  const editor = within(screen.getByRole('dialog',{name:'Add a viewing'}));
+  expect(editor.getByText('Filmhallen · Amsterdam · 2026-10-01 · 23:58')).toBeVisible();
+  const details = editor.getByText('Edit film and screening details');
+  expect(details.closest('details')).not.toHaveAttribute('open');
+  fireEvent.click(details);
+  expect(editor.getByLabelText('Film title')).toHaveValue('Perfect Days');
+  expect(editor.getByLabelText('Cinema')).toHaveValue('Filmhallen');
+  expect(editor.getByLabelText('City')).toHaveValue('Amsterdam');
+  expect(editor.getByLabelText('Viewing date')).toHaveValue('2026-10-01');
+  expect(editor.getByLabelText('Start time')).toHaveValue('23:58');
+  expect(editor.getByLabelText('Audio language')).toHaveValue('ja');
+  expect(editor.getByLabelText('Subtitles')).toHaveValue('en, nl');
+  expect(editor.getByLabelText('Directors')).toHaveValue('Wim Wenders');
+  expect(editor.getByLabelText('Runtime in minutes')).toHaveValue(123);
+  expect(editor.getByRole('button',{name:'Save viewing'})).toBeDisabled();
+  fireEvent.change(editor.getByLabelText('Viewing date'),{target:{value:'2026-09-30'}});
+  fireEvent.click(editor.getByRole('button',{name:'Save viewing'}));
+  expect(JSON.parse(localStorage.getItem('cinecompass_viewing_diary')!)).toMatchObject([
+    {filmId:film.id,posterPath:film.poster_path,releaseYear:2023,cinemaId:'filmhallen',screeningId:'',date:'2026-09-30'},
+  ]);
+  expect(screen.queryByRole('button',{name:'Perfect Days'})).not.toBeInTheDocument();
 });

@@ -1,10 +1,12 @@
-import type { SavedShowtime } from '../types/Movie';
-import { amsterdamDate, screeningTime } from './schedule';
+import type { SavedFilm, SavedShowtime } from '../types/Movie';
+import { Screening, amsterdamDate, languageName, screeningTime } from './schedule';
 import { getCurrentDateInAmsterdam } from './utils';
 
 export type Viewing = {
   id: string;
   filmId: string;
+  releaseYear?: number;
+  posterPath?: string;
   title: string;
   screeningId: string;
   date: string;
@@ -28,10 +30,28 @@ export const newViewing = (): Viewing => ({
   directors:'', country:'', runtime:null, rating:null, review:'',
 });
 
+export function fromFilm(film: SavedFilm): Viewing {
+  return {
+    ...newViewing(), title:film.title, filmId:film.id, releaseYear:film.year,
+    posterPath:film.posterPath, runtime:film.duration ?? null,
+    directors:film.directors?.join(', ') ?? '', languages:film.spokenLanguages?.join(', ') ?? '',
+  };
+}
+
+export function screeningRecord({movie, showtime}: Screening): SavedShowtime {
+  return {
+    movieId:movie.id, movieTitle:movie.title, posterPath:movie.poster_path, showtimeId:showtime.id,
+    startDate:showtime.startDate, endDate:showtime.endDate, theaterId:showtime.theaterId,
+    runtime:movie.duration || undefined, audio:showtime.languageVersion || movie.spokenLanguages.join(', '),
+    subtitles:showtime.subtitles, directors:movie.directors, releaseYear:movie.releaseYear || undefined,
+    theaterName:showtime.theaterName, theaterCity:showtime.theaterCity, ticketingUrl:showtime.ticketingUrl,
+  };
+}
+
 export function fromScreening(screening: SavedShowtime): Viewing {
   const duration = Math.round((Date.parse(screening.endDate) - Date.parse(screening.startDate)) / 60000);
   return {
-    ...newViewing(), filmId:screening.movieId, title:screening.movieTitle,
+    ...newViewing(), releaseYear:screening.releaseYear, filmId:screening.movieId, title:screening.movieTitle, posterPath:screening.posterPath,
     screeningId:screening.showtimeId, date:amsterdamDate(screening.startDate), time:screeningTime(screening.startDate),
     cinemaId:screening.theaterId, cinema:screening.theaterName, city:screening.theaterCity,
     languages:screening.audio ?? '', subtitles:screening.subtitles ?? '', directors:screening.directors?.join(', ') ?? '',
@@ -47,38 +67,22 @@ export const sameViewing = (record: Viewing, draft: Viewing) =>
   Boolean(record.id === draft.id || (draft.screeningId && draft.screeningId === record.screeningId));
 
 export function compareViewings(a: Viewing, b: Viewing) {
-  return b.date.localeCompare(a.date) || b.time.localeCompare(a.time);
+  return b.date.localeCompare(a.date) || (b.time ?? '').localeCompare(a.time ?? '');
 }
 
-export function viewingSummary(viewings: Viewing[], year: number) {
-  const selected = viewings.filter(viewing => Number(viewing.date.slice(0, 4)) === year);
-  const films = new Set(selected.map(viewing => viewing.filmId || viewing.title.trim().toLocaleLowerCase()));
-  const months = Array<number>(12).fill(0);
-  const cinemas = new Map<string, number>();
-  const languages = new Map<string, number>();
-  const directors = new Map<string, number>();
-  const countries = new Map<string, number>();
-  const days = new Map<string, number>();
-  const count = (map: Map<string, number>, values: string) => {
-    const distinct = new Set(values.split(',').map(value => value.trim()).filter(Boolean));
-    for (const value of Array.from(distinct)) map.set(value, (map.get(value) ?? 0) + 1);
-  };
-  for (const viewing of selected) {
-    const month = Number(viewing.date.slice(5, 7)) - 1;
-    if (month >= 0 && month < months.length) months[month]++;
-    count(cinemas, viewing.cinema);
-    count(languages, viewing.languages);
-    count(directors, viewing.directors);
-    count(countries, viewing.country);
-    count(days, viewing.date);
+export const filmIdentity = (viewing: Viewing) => viewing.filmId || JSON.stringify([viewing.title.trim().toLocaleLowerCase(), viewing.releaseYear]);
+
+export const viewingLanguages = (value: string) => Array.from(new Set(value.split(',')
+  .map(item => item.trim()).filter(Boolean)
+  .map(item => /^[a-z]{2,3}(?:[-_][a-z]{2})?$/i.test(item) ? languageName(item) : item)));
+
+export function groupViewingsByMonth(viewings: Viewing[]) {
+  const months = new Map<string, Viewing[]>();
+  for (const viewing of viewings) {
+    const month = viewing.date.slice(0, 7);
+    const entries = months.get(month);
+    if (entries) entries.push(viewing);
+    else months.set(month, [viewing]);
   }
-  const ranked = (map: Map<string, number>) => Array.from(map.entries())
-    .sort(([nameA, a], [nameB, b]) => b - a || nameA.localeCompare(nameB));
-  return {
-    films:films.size, visits:selected.length, months,
-    runtime:selected.reduce((minutes, viewing) => minutes + (viewing.runtime ?? 0), 0),
-    withRuntime:selected.filter(viewing => viewing.runtime !== null).length,
-    cinemas:ranked(cinemas), languages:ranked(languages), directors:ranked(directors), countries:ranked(countries),
-    doubleBills:Array.from(days.values()).filter(visits => visits === 2).length,
-  };
+  return months;
 }

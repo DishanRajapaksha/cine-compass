@@ -1,10 +1,10 @@
 import React, { useId, useState } from 'react';
-import { ArrowRight, Bookmark, ChevronDown, EyeClosed, Film as FilmIcon, Ticket, X } from 'lucide-react';
+import { ArrowRight, Bookmark, ChevronDown, Film as FilmIcon, Ticket, X } from 'lucide-react';
 import { City, SavedFilm as Film, SavedShowtime, ReservationState } from '../types/Movie';
 import { formatDuration, amsterdamDate, dateLabel, languageName, Screening, screeningTime } from '../lib/schedule';
 import { normalizeLanguageCode } from '../lib/utils';
 import FilmShowtimes from './FilmShowtimes';
-import { savedFilm } from '../lib/movieLists';
+import AddViewing from './AddViewing';
 import MovieListAction from './MovieListAction';
 import ScreeningReminder from './ScreeningReminder';
 import ImdbLink from './ImdbLink';
@@ -13,7 +13,7 @@ import CinemaScreeningInfo from './CinemaScreeningInfo';
 import ReservationStatus from './ReservationStatus';
 import useWatchlistAvailability, { groupWatchlist } from '../lib/useWatchlistAvailability';
 
-type Props = {films: Film[]; onRemoveFilm: (id: string) => void; onMarkWatched: (movie: Film) => void; saved: SavedShowtime[]; cities: City[]; city: string | null; onRemove: (id: string) => void; onReservationChange: (id: string, status: ReservationState) => void; onSave: (screening: Screening) => void; onPlan: (screening: Screening) => void; onBrowse: () => void};
+type Props = {films: Film[]; onRemoveFilm: (id: string) => void; saved: SavedShowtime[]; cities: City[]; city: string | null; onRemove: (id: string) => void; onReservationChange: (id: string, status: ReservationState) => void; onSave: (screening: Screening) => void; onPlan: (screening: Screening) => void; onBrowse: () => void};
 function FilmCard({film,entries,inWatchlist,...props}: Omit<Props,'films'|'onBrowse'> & {film:Film;entries:SavedShowtime[];inWatchlist:boolean}) {
   const [expanded,setExpanded] = useState(false);
   const [alternativeTo,setAlternativeTo] = useState<SavedShowtime>();
@@ -33,13 +33,13 @@ function FilmCard({film,entries,inWatchlist,...props}: Omit<Props,'films'|'onBro
         <MovieListAction film={film}/>
       <ScreeningReminder id={film.id} title={film.title} spokenLanguages={film.spokenLanguages} subtitleLanguages={film.availableSubtitles}/>
         {inWatchlist && <button className="cc-watchlist-icon" aria-label={`Remove film ${film.title} from watchlist`} title="Remove film from watchlist" aria-pressed="true" onClick={() => props.onRemoveFilm(film.id)}><Bookmark size={17} fill="currentColor"/></button>}
-        <button className="cc-watchlist-icon" aria-label={`Watched: ${film.title}`} title="Watched" onClick={() => props.onMarkWatched(film)}><EyeClosed size={17}/></button>
+        <AddViewing mode="icon" film={film} screening={entries.length === 1 ? entries[0] : undefined}/>
       </div>
     </div>
     {entries.length > 0 && <div className="cc-watchlist-screenings">{entries.map(s => <article className="cc-saved-row" key={s.showtimeId} aria-label={`Saved screening for ${s.movieTitle} at ${screeningTime(s.startDate)}`}>
       <div className="cc-saved-time"><strong>{screeningTime(s.startDate)} <span>–</span> {screeningTime(s.endDate)}</strong><small>{dateLabel(amsterdamDate(s.startDate))}</small></div>
       <div className="cc-saved-venue"><CinemaScreeningInfo id={s.theaterId} name={s.theaterName} city={s.theaterCity} start={s.startDate}/><CinemaDirections name={s.theaterName} city={s.theaterCity}/><ReservationStatus screening={s} onChange={props.onReservationChange}/>{Date.parse(s.startDate) < Date.now() && <small className="cc-saved-marker">Past saved screening</small>}</div>
-      <div className="cc-saved-screening-actions">{s.ticketingUrl && <a target="_blank" rel="noopener noreferrer" href={s.ticketingUrl} title="Tickets (opens in a new tab)" aria-label={`Tickets for ${s.movieTitle}`}><Ticket size={15}/><span className="cc-saved-ticket-label">Tickets</span></a>}<button className="cc-watchlist-icon" aria-label={`Remove ${s.movieTitle} at ${screeningTime(s.startDate)}`} title="Remove saved screening" onClick={() => props.onRemove(s.showtimeId)}><X size={17}/></button></div>
+      <div className="cc-saved-screening-actions"><AddViewing mode="icon" film={film} screening={s}/>{s.ticketingUrl && <a target="_blank" rel="noopener noreferrer" href={s.ticketingUrl} title="Tickets (opens in a new tab)" aria-label={`Tickets for ${s.movieTitle}`}><Ticket size={15}/><span className="cc-saved-ticket-label">Tickets</span></a>}<button className="cc-watchlist-icon" aria-label={`Remove ${s.movieTitle} at ${screeningTime(s.startDate)}`} title="Remove saved screening" onClick={() => props.onRemove(s.showtimeId)}><X size={17}/></button></div>
       <button className="cc-text-button cc-saved-alternatives" aria-controls={showtimesId} onClick={() => {
         setAlternativeTo(s);
         setExpanded(true);
@@ -49,7 +49,7 @@ function FilmCard({film,entries,inWatchlist,...props}: Omit<Props,'films'|'onBro
       onClick={() => {setExpanded(v => !v);setAlternativeTo(undefined);}}>{expanded ? 'Hide showtimes' : 'Find showtimes'} <ChevronDown size={15}/></button></div>
     <div id={showtimesId} className="cc-watchlist-showtimes-panel" hidden={!expanded}>{expanded && <FilmShowtimes
       key={alternativeTo?.showtimeId ?? film.id}
-      alternativeTo={alternativeTo ? {id:alternativeTo.showtimeId,startDate:alternativeTo.startDate} : undefined} movieId={film.id} movieTitle={film.title} cities={props.cities} initialCity={props.city} saved={props.saved} onSave={props.onSave} onPlan={props.onPlan} onMarkWatched={movie => props.onMarkWatched(savedFilm(movie))}/>}</div>
+      alternativeTo={alternativeTo ? {id:alternativeTo.showtimeId,startDate:alternativeTo.startDate} : undefined} movieId={film.id} movieTitle={film.title} cities={props.cities} initialCity={props.city} saved={props.saved} onSave={props.onSave} onPlan={props.onPlan}/>}</div>
   </section>;
 }
 export default function SavedFilms(props: Props) {

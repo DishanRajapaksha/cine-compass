@@ -35,7 +35,7 @@ npm start
 
 Open **http://localhost:3000**. React proxies `/api` to port 5080. Open Settings and select **Sign in with Heimdall**. The first sign-in creates a CineCompass profile for that Keycloak identity unless the identity is already linked to a local account. Set `App__Origin` and register its exact callback URI if you serve the frontend on another origin.
 
-Watched films are matched by their Cineville ID, with a normalized title and original release-year fallback for older catalogue IDs and re-releases. A different-year remake remains separate. Restoring a film from **Lists → Watched** puts its matching catalogue listings back. The account database migration renames the old hidden-movie setting to watched movies. The web app moves existing browser and guest settings when it loads.
+Watched films are matched by their Cineville ID, with a normalized title and original release-year fallback for older catalogue IDs and re-releases. A different-year remake remains separate. Restore an undated film from **Viewing diary → Undated** or remove its last dated viewing to show it again. The account database migration renames the old hidden-movie setting to watched movies. The web app moves existing browser and guest settings when it loads.
 
 ## Now showing
 
@@ -56,7 +56,9 @@ Save an upcoming film to the existing Movies watchlist before any screenings are
 
 Open **Lists → New list** to create a collection. Use **Add to list** on a search result, in film details, or on a saved film to select its lists. You can rename or delete custom lists, and a film can belong to several lists. Each entry keeps the Cineville ID, title, poster and any film metadata available when you add it.
 
-Watchlist and Watched use permanent list IDs. Marking a film watched still hides it from the programme and Watchlist views. Each custom list has its own **Hide watched** option. Restore a film from **Lists → Watched**. Earlier account and browser lists are carried forward automatically. Opening **Lists → Watched** recovers missing poster artwork from the Cineville catalogue when the film can be identified.
+**Viewing diary** combines recorded visits and undated films. **Add a viewing** on a screening fills in its film and venue details. Save the visit or choose **Save without date** to record only the film. Both hide it from the programme and Watchlist. Use **Add date** to include it in statistics, or **Add a viewing → Find film** to link a manual entry to the catalogue. Films with only a title need a release year for matching. Each custom list retains its own **Hide watched** option. The old watched storage ID remains available for undated marks and older account tools. Dated visits and repeat visits are counted from the diary.
+
+**Year in cinema** opens at the most recent visit. Choose a year, month, Monday–Sunday week or day. Select a chart bar to drill down. Runtime and rating averages use only visits with those values recorded.
 
 ## Screening notifications
 

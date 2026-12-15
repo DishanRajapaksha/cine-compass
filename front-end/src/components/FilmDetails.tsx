@@ -1,3 +1,5 @@
+import AddViewing from './AddViewing';
+import { screeningRecord } from '../lib/viewingDiary';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import { City, Movie, ReservationState, SavedShowtime } from '../types/Movie';
@@ -16,7 +18,7 @@ import CinemaDirections from './CinemaDirections';
 import CinemaScreeningInfo from './CinemaScreeningInfo';
 import ReservationStatus from './ReservationStatus';
 
-export default function FilmDetails({ movie, releaseLabel, initialShowtimesOpen = false, alternatives = false, screening, cities, city, saved, onSave, onPlan, onReservationChange, onClose, onMarkWatched, filmSaved, onToggleFilm }: { filmSaved: boolean; onToggleFilm: () => void; onMarkWatched: () => void; movie:Movie;releaseLabel?:string;initialShowtimesOpen?:boolean;alternatives?:boolean;screening?: Screening; cities: City[]; city: string | null; saved: SavedShowtime[]; onSave: (screening: Screening) => void; onPlan: (screening: Screening, direction?: PlanDirection) => void; onReservationChange?: (id: string, status: ReservationState) => void; onClose: () => void }) {
+export default function FilmDetails({ movie, releaseLabel, initialShowtimesOpen = false, alternatives = false, screening, cities, city, saved, onSave, onPlan, onReservationChange, onClose, filmSaved, onToggleFilm }: { filmSaved: boolean; onToggleFilm: () => void; movie:Movie;releaseLabel?:string;initialShowtimesOpen?:boolean;alternatives?:boolean;screening?: Screening; cities: City[]; city: string | null; saved: SavedShowtime[]; onSave: (screening: Screening) => void; onPlan: (screening: Screening, direction?: PlanDirection) => void; onReservationChange?: (id: string, status: ReservationState) => void; onClose: () => void }) {
   useEffect(() => recordFilmView(movie), [movie]);
   const showtime = screening?.showtime;
   const [showtimesOpen, setShowtimesOpen] = useState(initialShowtimesOpen);
@@ -33,7 +35,7 @@ export default function FilmDetails({ movie, releaseLabel, initialShowtimesOpen 
         <span className="cc-detail-eyebrow">{releaseLabel || (showtime ? `In the programme${showtime.specials ? ` · ${showtime.specials}` : ''}` : '')}</span>
         <h2 id="cc-detail-title">{movie.title}</h2>
         <p className="cc-detail-meta">{[movie.releaseYear || null,movie.duration ? formatDuration(movie.duration) : 'Duration not listed',movie.spokenLanguages.map(languageName).join(', ') || 'Language not listed'].filter(Boolean).join(' · ')}</p>
-        <div className="cc-detail-links"><ImdbLink title={movie.title} year={movie.releaseYear}/><button className="cc-film-watchlist" aria-pressed={filmSaved} onClick={onToggleFilm}>{filmSaved ? 'Remove film from watchlist' : 'Save film to watchlist'}</button><button className="cc-mark-watched" onClick={onMarkWatched}>Watched</button><MovieListAction film={savedFilm(movie)}/><ScreeningReminder id={movie.id} title={movie.title} spokenLanguages={movie.spokenLanguages} subtitleLanguages={movie.availableSubtitles}/></div>
+        <div className="cc-detail-links"><ImdbLink title={movie.title} year={movie.releaseYear}/><button className="cc-film-watchlist" aria-pressed={filmSaved} onClick={onToggleFilm}>{filmSaved ? 'Remove film from watchlist' : 'Save film to watchlist'}</button><AddViewing mode="details" film={savedFilm(movie)} screening={screening && screeningRecord(screening)} onRecorded={onClose}/><MovieListAction film={savedFilm(movie)}/><ScreeningReminder id={movie.id} title={movie.title} spokenLanguages={movie.spokenLanguages} subtitleLanguages={movie.availableSubtitles}/></div>
         <CopyProgrammeLink href={detailsHref(movie.id)} label="Copy film link"/>
       </div>
       <div className="cc-detail-story">

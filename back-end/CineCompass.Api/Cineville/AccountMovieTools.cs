@@ -10,7 +10,7 @@ internal sealed partial class AccountMovieTools(IHttpContextAccessor http, UserM
     CinevilleProgramme programme, ProgrammePaging paging)
 {
     [McpServerTool(Name = "list_watched_movies", ReadOnly = true, Destructive = false, UseStructuredContent = true)]
-    [Description("List the films marked watched in the signed-in user's CineCompass account.")]
+    [Description("List films in the signed-in user's viewing diary, including undated films.")]
     public Task<ToolPage<AccountMovie>> ListWatchedMovies(CancellationToken ct, int offset = 0, int limit = 25,
         [Description("The nextCursor from this tool. Send only the cursor and optionally limit.")] string? cursor = null) =>
         List(nameof(ListWatchedMovies), json => AccountMovieLists.Read(json, MovieListSettings.WatchedId), offset, limit, cursor, ct);
@@ -48,7 +48,7 @@ internal sealed partial class AccountMovieTools(IHttpContextAccessor http, UserM
     }
 
     [McpServerTool(Name = "mark_movie_watched", ReadOnly = false, Destructive = false, Idempotent = true, UseStructuredContent = true)]
-    [Description("Mark a Cineville film as watched in the signed-in user's CineCompass account. Watched films are excluded from the schedule and watchlist.")]
+    [Description("Add a Cineville film to the signed-in user's viewing diary without a date. Watched films are excluded from the schedule and watchlist.")]
     public Task<MovieListChange> MarkMovieWatched(CancellationToken ct,
         [Description("Exact Cineville film ID from find_films or another programme tool.")] string filmId) =>
         Add(MovieListSettings.WatchedId, filmId, ct);
